@@ -34,9 +34,9 @@ class Car:
         self.angle += CAR_TURN_SPEED  # Augmente l'angle = rotation horaire à l'écran
 
 
-    def update_position(self) -> None:  # Déplace la voiture d'une frame en gérant le dérapage
+    def update_position(self,type_de_case) -> None:  # Déplace la voiture d'une frame en gérant le dérapage
     # La direction du déplacement rattrape petit à petit la direction du nez : c'est le dérapage
-        self.move_angle += (self.angle - self.move_angle) * CAR_GRIP * TERRAIN_GRIP
+        self.move_angle += (self.angle - self.move_angle) * CAR_GRIP *TERRAIN_GRIP[type_de_case] if type_de_case is not None else 1
         rad = math.radians(self.move_angle)
         self.x += self.speed * math.sin(rad)
         self.y -= self.speed * math.cos(rad)

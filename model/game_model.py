@@ -1,33 +1,18 @@
 from constants import (
-    GameState, GRID_ROWS, GRID_COLS,
+    GameState, GRID_ROWS, GRID_COLS, LEGENDE, CIRCUITS,  # Importe les états du jeu (MENU, RACING) et la taille de la grille (12 lignes, 16 colonnes)
     MENU_OPTIONS, MENU_JOUER,
     PAUSE_OPTIONS, PAUSE_CONTINUER,
     CIRCUIT_NAMES, CAR_NAMES, NUMBER_OF_PLAYERS,
 )
-from model.car import Car
-from model.circuit import Circuit
-from model.road_tile import RoadTile
+from model.car import Car  # Classe de la voiture
+from model.circuit import Circuit  # Classe du circuit (la grille de cases)
+from model.road_tile import RoadTile  # Classe d'une case de route
 
 
-def build_grid(circuit_index: int) -> list[list[RoadTile]]:
-    """Construit la grille de cases du circuit demandé.
+class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout l'état de la partie (état, circuit, voiture)
 
-    Le circuit 2 utilise encore la même grille que le circuit 1.
-    Il reste à le dessiner (exercice 3 du TP).
-    """
-    # Une liste de lignes ; chaque ligne contient GRID_COLS cases
-    return [[RoadTile(col=col, row=row) for col in range(GRID_COLS)]
-            for row in range(GRID_ROWS)]
-
-
-class GameModel:
-    """Modèle (M) : garde l'état du jeu et applique les règles de chaque action.
-
-    Le modèle ne lit pas le clavier et ne dessine rien.
-    """
-
-    def __init__(self):
-        self.state: str = GameState.MENU       # État courant de l'automate
+    def __init__(self):  # Constructeur : crée un modèle vide, au départ dans le menu
+        self.state: str = GameState.MENU  # État actuel du jeu. On commence dans le menu
         self.menu_index: int = MENU_JOUER      # Option surlignée dans MENU
         self.pause_index: int = PAUSE_CONTINUER  # Option surlignée dans PAUSE
         self.circuit_index: int = 0            # Circuit surligné dans CHOIX_CIRCUIT
@@ -35,7 +20,7 @@ class GameModel:
         self.car_choice: list[int] = [0] * NUMBER_OF_PLAYERS   # Voiture choisie par J1 et J2
         self.player_cursor: int = 0            # Joueur surligné dans CHOIX_VOITURES
         self._car_backup: list[int] = list(self.car_choice)    # Copie pour annuler avec Échap
-        self.circuit: Circuit | None = None
+        self.circuit: Circuit | None = None  # Le circuit n'existe pas encore (None) : il sera créé quand on lance une course
         self.car1: Car | None = None
         self.car2: Car | None = None
 
@@ -90,17 +75,29 @@ class GameModel:
 
     def start_race(self) -> None:
         """Charge le circuit validé et place les voitures. Sert à JOUER et à REJOUER."""
-        self.load_circuit(self.selected_circuit)
+        self.load_circuit(CIRCUIT_NAMES[self.selected_circuit])
         self.pause_index = PAUSE_CONTINUER
 
-    def load_circuit(self, circuit_index: int) -> None:
-        """Crée la grille du circuit, puis place les deux voitures."""
-        self.circuit = Circuit(grid=build_grid(circuit_index))
-        self.spawn_cars()
+    def load_circuit(self, CIRCUIT: str) -> None:  # Construit le circuit à partir de son nom, puis place les voitures
 
-    def spawn_cars(self) -> None:
-        """Place les voitures sur leurs cases de départ (1, 1) et (1, 2)."""
-        self.car1 = Car(1, 1)
+        if CIRCUIT == "circuit 1":
+            circuit = CIRCUITS[0]
+        elif CIRCUIT == "circuit 2":
+            circuit = CIRCUITS[1]
+        elif CIRCUIT == "circuit 3":
+            circuit = CIRCUITS[2]
+        elif CIRCUIT == "circuit 4":
+            circuit = CIRCUITS[3]
+        else:
+            circuit = CIRCUITS[4]
+
+        grid = [[RoadTile(col=col_idx, row=row_idx, type=LEGENDE[circuit[row_idx][col_idx]])
+                 for col_idx in range(GRID_COLS)] for row_idx in range(GRID_ROWS)]
+        self.circuit = Circuit(grid=grid)  # Crée l'objet Circuit à partir de cette grille
+        self.spawn_car()  # Fait apparaître les voitures sur le circuit
+
+    def spawn_car(self) -> None:  # Crée les voitures à leur position de départ
+        self.car1 = Car(1, 1)  # Nouvelle voiture placée en (1, 1). Vérifie dans car.py s'il s'agit de pixels ou de cases
         self.car2 = Car(1, 2)
 
     def is_race_finished(self) -> bool:
@@ -130,9 +127,8 @@ class GameModel:
 
     # --- Mise à jour d'une frame ---
 
-    def update(self) -> None:
-        """Fait avancer les voitures d'une frame. Ne fait rien hors de la course."""
-        if self.state != GameState.RACING or self.circuit is None:
-            return
-        self.car1.update_position()
-        self.car2.update_position()
+    def update(self, type_de_la_case1, type_de_la_case2) -> None:  # Met à jour le jeu d'une frame (appelée 60 fois par seconde par le contrôleur)
+        if self.state != GameState.RACING or self.circuit is None:  # Si on n'est pas en course, ou si aucun circuit n'est chargé…
+            return  # …on ne fait rien (par exemple, les voitures ne bougent pas pendant le menu)
+        self.car1.update_position(type_de_la_case1)  # Sinon, on fait avancer la voiture selon sa vitesse et sa direction
+        self.car2.update_position(type_de_la_case2)
