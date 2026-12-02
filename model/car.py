@@ -46,26 +46,26 @@ class Car:
         self.y -= self.speed * math.cos(rad)
 
     def check_tile(self, tile: RoadTile | None, total_checkpoints: int) -> None:
-        """Met à jour les points de passage franchis et le compteur de tours."""
-        # Ignore la vérification si la voiture sort de la grille (case None)
+        """Met à jour les points de passage franchis dans l'ordre et le compteur de tours."""
+        # Ignore la vérification si la voiture sort de la grille
         if tile is None:
             return
+
         if tile.type == "boost":
             self.speed += BOOST_ACCELERATION
-        
-        # Vérifie si la voiture roule sur un point de passage valide
-        if tile.type == "checkpoint" and tile.checkpoint_id is not None:
-            # Enregistre l'identifiant du point de passage dans l'ensemble (sans doublon)
+
+        # Valide le checkpoint seulement si son numéro correspond au prochain attendu
+        if (
+            tile.type == "checkpoint"
+            and tile.checkpoint_id == len(self.visited_checkpoints)
+        ):
             self.visited_checkpoints.add(tile.checkpoint_id)
 
-        # Vérifie si la voiture franchit la ligne d'arrivée
+        # Valide le tour si la voiture franchit l'arrivée après tous les checkpoints
         elif tile.type == "arrivee":
-            # Valide le tour seulement si le circuit a des points de passage et que tous sont validés
             if total_checkpoints > 0 and len(self.visited_checkpoints) == total_checkpoints:
-                # Ajoute 1 au compteur de tours du joueur
                 self.laps += 1
-                # Vide la liste des points franchis pour préparer le tour suivant
-                self.visited_checkpoints.clear()
+                self.visited_checkpoints.clear()  # Réinitialise pour le tour suivant
 
     def build_sprite(self) -> pygame.Surface:  # Crée et renvoie l'image (sprite) de la voiture, dessinée une seule fois puis réutilisée à chaque frame
         surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)  # Surface vide de 30x50 px, transparente grâce à SRCALPHA (utile pour les coins arrondis et la rotation)
