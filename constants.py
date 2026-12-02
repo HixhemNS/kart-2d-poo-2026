@@ -18,14 +18,17 @@ TILE_SIZE = 64        # Côté d'une case du circuit, en pixels (une case = 64 x
 GRID_COLS = 16        # Nombre de colonnes de la grille (16 * 64 = 1024 px de large)
 GRID_ROWS = 12 # Nombre de lignes de la grille (12 * 64 = 768 px de haut)
 
+# Course
+TOTAL_LAPS = 3        # Nombre de tours à effectuer pour gagner la course
 
 # --- Voiture ---
 
-CAR_ACCELERATION = 0.05   # Vitesse ajoutée à chaque frame quand on accélère (px/frame par frame)
-CAR_BRAKE = 0.05   # Vitesse retirée à chaque frame quand on freine
-CAR_TURN_SPEED = 3        # Variation de l'angle à chaque frame quand on tourne
-CAR_WIDTH = 30     # Largeur de la voiture, en pixels
-CAR_HEIGHT = 50    # Longueur de la voiture, en pixels (plus long que large : dessinée verticalement)
+CAR_ACCELERATION = 0.05     # Vitesse ajoutée à chaque frame quand on accélère (px/frame par frame)
+BOOST_ACCELERATION = 0.25   # Vitesse ajoutée à chaque frame sur une case boost
+CAR_BRAKE = 0.05            # Vitesse retirée à chaque frame quand on freine
+CAR_TURN_SPEED = 3          # Variation de l'angle à chaque frame quand on tourne
+CAR_WIDTH = 30              # Largeur de la voiture, en pixels
+CAR_HEIGHT = 50             # Longueur de la voiture, en pixels (plus long que large : dessinée verticalement)
 
 
 # --- États du jeu ---
@@ -56,20 +59,25 @@ TERRAIN_GRIP = {  # Adhérence de chaque terrain (1 = asphalte parfait, plus bas
     "herbe": 0.45,  # Herbe : glissant et ralentit la voiture
     "glace": 0.01,  # Glace : très glissant, la voiture dérape facilement
     "vide": 0.0,    # Vide : aucune adhérence (la voiture tombe ou perd le contrôle)
+    "checkpoint": 1.0,  # Point de passage : même adhérence que la route
+    "arrivee": 1.0,     # Ligne d'arrivée : même adhérence que la route
+    "boost": 1.0,       # Boost : même adhérence que la route
 }
 
-LEGENDE = {"R": "route", "H": "herbe", "T": "terre", "G": "glace", "V": "vide"}  # Lettre -> type de case
+LEGENDE = {"R": "route", "H": "herbe", "T": "terre", "G": "glace", "V": "vide",
+            "B": "boost", "C": "checkpoint", "F": "arrivee",}  # Lettre -> type de case
+
 CIRCUITS = [
         [
      "HHHHHHHHHHHHHHHH",
-     "HHRRRRRRTTTTTRHH",
+     "HHRFRRBBTTTTTRHH",
      "HHRHHHHHHHHHHRHH",
-     "HHRHHHHHHHHHHRHH",
+     "HHRHHHHHHHHHHCHH",
      "HHRHVVVVHHHHHRHH",
      "HHRHVVVVHRRRRRHH",
-     "HHRHVVVVHRHHHHHH",
-     "HHRHVVVVHRHHHHHH",
-     "HHRHHHHHHRRRRRHH",
+     "HHCHVVVVHRHHHHHH",
+     "HHRHVVVVHCHHHHHH",
+     "HHRHHHHHHRBBBRHH",
      "HHRHHHHHHHHHHRHH",
      "HHRRRGGGGGGRRRHH",
      "HHHHHHHHHHHHHHHH",
@@ -78,60 +86,60 @@ CIRCUITS = [
         [
      "HHHHHHHHHHHHHHHH",
      "HHHHHHHHHHHHHHHH",
-     "HHHRRRRRRRRRRHHH",
+     "HHHRFRRBBBRRRHHH",
      "HHRRHHHHHHHHRRHH",
      "HHRHHHHHHHHHHRHH",
-     "HHGHHVVVVVVHHGHH",
+     "HHCHHVVVVVVHHCHH",
      "HHGHHVVVVVVHHGHH",
      "HHRHHHHHHHHHHRHH",
      "HHRRHHHHHHHHRRHH",
-     "HHHRRRRGGGGRRHHH",
+     "HHHRRRRGCGGRRHHH",
      "HHHHHHHHHHHHHHHH",
      "HHHHHHHHHHHHHHHH",
         ],
 
         [
      "HHHHHHHHHHHHHHHH",
-     "HTTTTRRRRRRTTTTH",
+     "HTTTTRFRBBRTTTTH",
      "HTHHHHHHHHHHHHTH",
      "HTHHHHHHHHHHHHTH",
      "HTHHHHHHHHHHHHTH",
-     "HTHHTTTTTTTTHHTH",
+     "HCHHTTTTCTTTHHCH",
      "HTHHTHHHHHHTHHTH",
      "HTHHTVVVVVVTHHTH",
      "HTHHTVVVVVVTHHTH",
      "HTHHTHHHHHHTHHTH",
-     "HTTTTHHHHHHTTTTH",
+     "HTBBTHHHHHHTBBTH",
      "HHHHHHHHHHHHHHHH",
         ],
 
         [
      "VVVVVVVVVVVVVVVV",
-     "VRRRRRRVVVVVVVVV",
+     "VRRFRRRVVVVVVVVV",
      "VRVVVVRVVVVVVVVV",
-     "VRVVVVRRRRRRRRVV",
+     "VRVVVVRRBBBRRRVV",
+     "VCVVVVVVVVVVVRVV",
      "VRVVVVVVVVVVVRVV",
-     "VRVVVVVVVVVVVRVV",
-     "VRVVVVVVVVVVVRVV",
+     "VRVVVVVVVVVVVCVV",
      "VRRRRVVVVVVVVRVV",
      "VVVVRVVVVVVVVRVV",
      "VVVVRVVVVVVVVRVV",
-     "VVVVRRRRGGGRRRVV",
+     "VVVVRRRRCGGRRRVV",
      "VVVVVVVVVVVVVVVV",
  ],
 
  [
      "HHHHHHHHHHHHHHHH",
-     "HRRRRRRRRRRRRRRH",
+     "HRRFRRRRBBBRRRRH",
      "HRHHHHHHHHHHHHRH",
      "HRHHVVVHHHHHHHGH",
      "HRHHVVVHHHHHHHGH",
-     "HRHHHHHHHHHHHHGH",
-     "HRHHHHTTTTTHHHRH",
+     "HRHHHHHHHHHHHHCH",
+     "HCHHHHTTCCTHHHRH",
      "HRHHHHTHHHTHHHRH",
      "HRHHHHTHHHTHHHRH",
      "HRHHHHTHHHTHHHRH",
-     "HRRRRRTHHHTRRRRH",
+     "HRBBBBTHHHTRRRRH",
      "HHHHHHHHHHHHHHHH",
         ]
 ]

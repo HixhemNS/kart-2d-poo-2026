@@ -3,6 +3,7 @@ from constants import (
     MENU_OPTIONS, MENU_JOUER,
     PAUSE_OPTIONS, PAUSE_CONTINUER,
     CIRCUIT_NAMES, CAR_NAMES, NUMBER_OF_PLAYERS,
+    TOTAL_LAPS,
 )
 from model.car import Car  # Classe de la voiture
 from model.circuit import Circuit  # Classe du circuit (la grille de cases)
@@ -23,6 +24,7 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
         self.circuit: Circuit | None = None  # Le circuit n'existe pas encore (None) : il sera créé quand on lance une course
         self.car1: Car | None = None
         self.car2: Car | None = None
+        self.winner: int | None = None # Joueur gagnant de la course (0 = J1, 1 = J2). None si aucun gagnant pour l'instant
 
     # --- Menu principal ---
 
@@ -75,6 +77,7 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
 
     def start_race(self) -> None:
         """Charge le circuit validé et place les voitures. Sert à JOUER et à REJOUER."""
+        self.winner = None # Réinitialise le gagnant à None au début de la course
         self.load_circuit(CIRCUIT_NAMES[self.selected_circuit])
         self.pause_index = PAUSE_CONTINUER
 
@@ -101,10 +104,22 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
         self.car2 = Car(1, 2)
 
     def is_race_finished(self) -> bool:
-        """Garde de la transition RACING vers FIN_COURSE.
+        """Renvoie True dès qu'un joueur atteint TOTAL_LAPS tours et enregistre le gagnant."""
+        # Vérifie si la voiture 1 existe et a terminé le nombre de tours requis
+        if self.car1 is not None and self.car1.laps >= TOTAL_LAPS:
+            # Enregistre le joueur 1 comme vainqueur
+            self.winner = 1
+            # Indique à l'automate que la course est terminée
+            return True
 
-        Renvoie toujours False : les points de passage et les tours ne sont pas encore codés.
-        """
+        # Vérifie si la voiture 2 existe et a terminé le nombre de tours requis
+        if self.car2 is not None and self.car2.laps >= TOTAL_LAPS:
+            # Enregistre le joueur 2 comme vainqueur
+            self.winner = 2
+            # Indique à l'automate que la course est terminée
+            return True
+
+        # Aucun joueur n'a atteint l'objectif : la course continue
         return False
 
     def use_object(self, player: int) -> None:
@@ -127,8 +142,20 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
 
     # --- Mise à jour d'une frame ---
 
-    def update(self, type_de_la_case1, type_de_la_case2) -> None:  # Met à jour le jeu d'une frame (appelée 60 fois par seconde par le contrôleur)
-        if self.state != GameState.RACING or self.circuit is None:  # Si on n'est pas en course, ou si aucun circuit n'est chargé…
-            return  # …on ne fait rien (par exemple, les voitures ne bougent pas pendant le menu)
-        self.car1.update_position(type_de_la_case1)  # Sinon, on fait avancer la voiture selon sa vitesse et sa direction
+    def update(self, type_de_la_case1, type_de_la_case2) -> None:
+        """Met à jour la position des voitures et vérifie leur progression sur le circuit."""
+        # Arrête la mise à jour si le jeu n'est pas en cours de course ou si aucun circuit n'est chargé
+        if self.state != GameState.RACING or self.circuit is None:
+            return
+
+        # Déplace chaque voiture d'une image selon sa vitesse et l'adhérence du terrain
+        self.car1.update_position(type_de_la_case1)
         self.car2.update_position(type_de_la_case2)
+
+        # Trouve la case de la grille située sous les coordonnées en pixels de chaque voiture
+        tile1 = self.circuit.get_tile_at_pixel(self.car1.x, self.car1.y)
+        tile2 = self.circuit.get_tile_at_pixel(self.car2.x, self.car2.y)
+
+        # Met à jour les points de passage validés et le compteur de tours de chaque voiture
+        self.car1.check_tile(tile1, self.circuit.total_checkpoints)
+        self.car2.check_tile(tile2, self.circuit.total_checkpoints)

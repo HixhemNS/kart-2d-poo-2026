@@ -5,11 +5,13 @@ from constants import (  # Importe les constantes utiles pour l'affichage
     GameState,  # États du jeu, pour savoir quel écran dessiner
     MENU_OPTIONS, PAUSE_OPTIONS,  # Textes des options du menu principal et du menu pause
     CIRCUIT_NAMES, CAR_NAMES, NUMBER_OF_PLAYERS,  # Noms des circuits, noms des voitures, nombre de joueurs
+    TOTAL_LAPS,  # Nombre de tours à effectuer pour gagner la course
 )
 from model.game_model import GameModel  # Importé pour les annotations de type (la vue lit le modèle mais ne le modifie jamais)
 
 
-class GameView:  # La vue (V) du MVC : elle dessine à l'écran l'état actuel du modèle
+class GameView:
+    """La vue (V) du MVC : elle dessine à l'écran l'état actuel du modèle."""
 
     def __init__(self, screen: pygame.Surface):  # Constructeur : reçoit la surface de la fenêtre créée par le contrôleur
         self.screen = screen  # Surface de la fenêtre sur laquelle tout sera dessiné
@@ -81,6 +83,40 @@ class GameView:  # La vue (V) du MVC : elle dessine à l'écran l'état actuel d
             self._draw_button(label, 320 + i * 80, i == model.player_cursor)  # Le joueur surligné est en jaune
         self._draw_hint("J1 : Gauche / Droite    J2 : Q / D    Entrée : valider    Échap : annuler")  # Rappel des touches
 
+    def _draw_hud(self, model: GameModel) -> None:
+        """Affiche en haut de l'écran les tours et les points de passage de chaque joueur."""
+        # Récupère le nombre total de points de passage présents sur le circuit
+        total_cp = model.circuit.total_checkpoints
+
+        # Prépare pour chaque joueur sa position horizontale (x) et son texte d'information
+        infos = [
+            (
+                16,  # Position à gauche de l'écran pour le joueur 1
+                f"J1 ({CAR_NAMES[model.car_choice[0]]}) | Tours : {model.car1.laps}/{TOTAL_LAPS} | Points : {len(model.car1.visited_checkpoints)}/{total_cp}",
+            ),
+            (
+                WINDOW_WIDTH - 366,  # Position à droite de l'écran pour le joueur 2 (1024 - 350 - 16)
+                f"J2 ({CAR_NAMES[model.car_choice[1]]}) | Tours : {model.car2.laps}/{TOTAL_LAPS} | Points : {len(model.car2.visited_checkpoints)}/{total_cp}",
+            ),
+        ]
+
+        # Parcourt les informations des deux joueurs pour dessiner leurs panneaux
+        for x, texte in infos:
+            # Crée un rectangle de 350x38 pixels placé à 12 pixels du haut de la fenêtre
+            panel = pygame.Rect(x, 12, 350, 38)
+
+            # Dessine le fond du panneau avec des coins arrondis de 6 pixels
+            pygame.draw.rect(self.screen, COLOR_PANEL, panel, border_radius=6)
+
+            # Dessine le contour du panneau avec une épaisseur de 2 pixels
+            pygame.draw.rect(self.screen, COLOR_PANEL_BORDER, panel, 2, border_radius=6)
+
+            # Transforme la chaîne de caractères en image avec lissage (True)
+            text_surf = self.small_font.render(texte, True, COLOR_TEXT)
+
+            # Colle l'image du texte exactement au centre du panneau
+            self.screen.blit(text_surf, text_surf.get_rect(center=panel.center))
+
     def _draw_racing(self, model: GameModel) -> None:  # Dessine l'écran de course : le circuit puis les voitures
 
         for row_idx, row in enumerate(model.circuit.grid):  # Parcourt chaque ligne de la grille avec son numéro de ligne
@@ -94,6 +130,8 @@ class GameView:  # La vue (V) du MVC : elle dessine à l'écran l'état actuel d
         surf2, rect2 = model.car2.get_rotated_sprite()
         self.screen.blit(surf2, rect2)
 
+        self._draw_hud(model)  # Dessine les panneaux d'information des deux joueurs en haut de l'écran
+
     def _draw_pause(self, model: GameModel) -> None:  # Dessine le menu pause par-dessus la course
         self._draw_overlay()  # Assombrit la course
         self._draw_title("PAUSE", 240)  # Titre de l'écran
@@ -101,7 +139,14 @@ class GameView:  # La vue (V) du MVC : elle dessine à l'écran l'état actuel d
             self._draw_button(label, 340 + i * 80, i == model.pause_index)  # L'option choisie est en jaune
         self._draw_hint("Haut / Bas : choisir    Entrée : valider    Échap : reprendre")  # Rappel des touches
 
-    def _draw_end(self, model: GameModel) -> None:  # Dessine l'écran de fin par-dessus la course
+    def _draw_end(self, model: GameModel) -> None:
+        """Dessine l'écran de fin par-dessus la course."""
         self._draw_overlay()  # Assombrit la course
         self._draw_title("COURSE TERMINÉE", 300)  # Titre de l'écran
+        if model.winner is not None:
+            gagnant_surf = self.font.render(f"Vainqueur : Joueur {model.winner}", True, COLOR_ACCENT)
+            self.screen.blit(gagnant_surf, gagnant_surf.get_rect(center=(WINDOW_WIDTH // 2, 320)))
+        score_text = f"J1 : {model.car1.laps}/{TOTAL_LAPS} tours   |   J2 : {model.car2.laps}/{TOTAL_LAPS} tours"
+        score_surf = self.small_font.render(score_text, True, COLOR_TEXT)
+        self.screen.blit(score_surf, score_surf.get_rect(center=(WINDOW_WIDTH // 2, 370)))
         self._draw_hint("Entrée : menu principal    R : rejouer")  # Rappel des touches

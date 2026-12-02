@@ -1,9 +1,11 @@
+from numpy import tile
 import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE , CAR_BRAKE , CAR_TURN_SPEED,CAR_GRIP , TERRAIN_GRIP
+    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE , CAR_BRAKE , CAR_TURN_SPEED,CAR_GRIP , TERRAIN_GRIP,
+    BOOST_ACCELERATION,
 )
-
+from model.road_tile import RoadTile
 
 class Car:
 
@@ -13,6 +15,8 @@ class Car:
         self.speed: float = 0.0
         self.angle: float = 90
         self.move_angle = self.angle  # Direction dans laquelle la voiture se déplace vraiment
+        self.laps: int = 0 # Nombre de tours effectués par la voiture
+        self.visited_checkpoints: set[int] = set() # Ensemble des identifiants de checkpoints déjà franchis par la voiture
         self.sprite = self.build_sprite()
 
     
@@ -36,12 +40,32 @@ class Car:
 
     def update_position(self,type_de_case) -> None:  # Déplace la voiture d'une frame en gérant le dérapage
     # La direction du déplacement rattrape petit à petit la direction du nez : c'est le dérapage
-        self.move_angle += (self.angle - self.move_angle) * CAR_GRIP *TERRAIN_GRIP[type_de_case] if type_de_case is not None else 1
+        self.move_angle += (self.angle - self.move_angle) * CAR_GRIP * (TERRAIN_GRIP[type_de_case] if type_de_case is not None else 1)
         rad = math.radians(self.move_angle)
         self.x += self.speed * math.sin(rad)
         self.y -= self.speed * math.cos(rad)
 
+    def check_tile(self, tile: RoadTile | None, total_checkpoints: int) -> None:
+        """Met à jour les points de passage franchis et le compteur de tours."""
+        # Ignore la vérification si la voiture sort de la grille (case None)
+        if tile is None:
+            return
+        if tile.type == "boost":
+            self.speed += BOOST_ACCELERATION
+        
+        # Vérifie si la voiture roule sur un point de passage valide
+        if tile.type == "checkpoint" and tile.checkpoint_id is not None:
+            # Enregistre l'identifiant du point de passage dans l'ensemble (sans doublon)
+            self.visited_checkpoints.add(tile.checkpoint_id)
 
+        # Vérifie si la voiture franchit la ligne d'arrivée
+        elif tile.type == "arrivee":
+            # Valide le tour seulement si le circuit a des points de passage et que tous sont validés
+            if total_checkpoints > 0 and len(self.visited_checkpoints) == total_checkpoints:
+                # Ajoute 1 au compteur de tours du joueur
+                self.laps += 1
+                # Vide la liste des points franchis pour préparer le tour suivant
+                self.visited_checkpoints.clear()
 
     def build_sprite(self) -> pygame.Surface:  # Crée et renvoie l'image (sprite) de la voiture, dessinée une seule fois puis réutilisée à chaque frame
         surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)  # Surface vide de 30x50 px, transparente grâce à SRCALPHA (utile pour les coins arrondis et la rotation)
