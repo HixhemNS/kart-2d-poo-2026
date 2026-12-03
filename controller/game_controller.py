@@ -89,7 +89,11 @@ class GameController:  # Le contrôleur (C) du MVC : il fait tourner le jeu, lit
             le_circuit = self.model.circuit
             la_case1 = le_circuit.get_tile_at_pixel(px=car1.x, py=car1.y)
             la_case2 = le_circuit.get_tile_at_pixel(px=car2.x, py=car2.y)
-            self.model.update(la_case1.type if la_case1 is not None else "routte", la_case2.type if la_case2 is not None else "routte")  # Fait avancer les voitures selon le terrain
+            # Détermine le type de terrain : une case None (hors carte) équivaut à du vide
+            terrain1 = la_case1.type if la_case1 is not None else "vide"
+            terrain2 = la_case2.type if la_case2 is not None else "vide" 
+            # Met à jour le déplacement et la progression des voitures 
+            self.model.update(terrain1, terrain2)
         self.state_machine.check_automatic()  # Vérifie les transitions automatiques de l'automate (ex. fin de course)
 
 

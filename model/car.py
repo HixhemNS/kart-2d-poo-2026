@@ -20,6 +20,11 @@ class Car:
         self.sprite = self.build_sprite(type_of_car)
         self.type:str = type_of_car
 
+        # Position de repli initiale : le point de départ (en cas de sortie de piste ou franchissement du vide, la voiture revient ici)
+        self.last_checkpoint_x = self.x
+        self.last_checkpoint_y = self.y
+        self.last_checkpoint_angle = self.angle
+
     def _steer_factor(self) -> float:
         """0 à l'arrêt, 1 à vitesse normale, négatif en marche arrière."""
         return max(-1.0, min(1.0, self.speed / TURN_FULL_SPEED))
@@ -65,16 +70,25 @@ class Car:
             self.x += self.speed * math.sin(rad)
             self.y -= self.speed * math.cos(rad)
         else:
-            # Repousse la voiture à l'opposé de son mouvement et inverse la vitesse
-            rad = math.radians(self.move_angle)
-            self.x -= (self.speed if self.speed != 0 else 5) * math.sin(rad)
-            self.y += (self.speed if self.speed != 0 else 5) * math.cos(rad)
-            self.speed = -self.speed * 0.5
+            # Téléporte la voiture au dernier point de passage validé avec une vitesse nulle
+            self.x = self.last_checkpoint_x
+            self.y = self.last_checkpoint_y
+            self.angle = self.last_checkpoint_angle
+            self.move_angle = self.last_checkpoint_angle
+            self.speed = 0.0
             
     
 
     def check_tile(self, tile: RoadTile | None, total_checkpoints: int) -> None:
-           """Met à jour les points de passage franchis dans l'ordre et le compteur de tours."""
+           """Vérifie le passage sur un checkpoint ou sur la ligne d'arrivée.
+
+            Met à jour le point de sauvegarde de la voiture lorsqu'un nouveau checkpoint est validé,
+            et incrémente le compteur de tours à l'arrivée si tous les checkpoints sont franchis.
+
+            Args:
+                tile: Case actuelle sous la voiture (None si hors de la grille).
+                total_checkpoints: Nombre total de points de passage présents sur le circuit.
+            """
            # Ignore la vérification si la voiture sort de la grille
            if tile is None:
                return
@@ -86,8 +100,11 @@ class Car:
                tile.type == "checkpoint"
                and tile.checkpoint_id == len(self.visited_checkpoints)
            ):
-               self.visited_checkpoints.add(tile.checkpoint_id)
-   
+                self.visited_checkpoints.add(tile.checkpoint_id)
+                # Enregistre le centre de cette case comme nouveau point de retour
+                self.last_checkpoint_x = tile.col * TILE_SIZE + TILE_SIZE // 2
+                self.last_checkpoint_y = tile.row * TILE_SIZE + TILE_SIZE // 2
+                self.last_checkpoint_angle = self.angle
            # Valide le tour si la voiture franchit l'arrivée après tous les checkpoints
            elif tile.type == "arrivee":
                if total_checkpoints > 0 and len(self.visited_checkpoints) == total_checkpoints:
