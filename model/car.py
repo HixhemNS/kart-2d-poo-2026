@@ -3,13 +3,13 @@ import pygame
 import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE , CAR_BRAKE , CAR_TURN_SPEED,CAR_GRIP , TERRAIN_GRIP,
-    BOOST_ACCELERATION,
+    TERRAIN_FRICTION ,CAR_REVERSE_ACCEL,CAR_MAX_REVERSE,TURN_FULL_SPEED,AIR_DRAG,CAR_MAX_ACCELERATION
 )
 from model.road_tile import RoadTile
 
 class Car:
 
-    def __init__(self, start_col: int, start_row: int):
+    def __init__(self, start_col: int, start_row: int,type_of_car:str):
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
         self.speed: float = 0.0
@@ -17,59 +17,94 @@ class Car:
         self.move_angle = self.angle  # Direction dans laquelle la voiture se déplace vraiment
         self.laps: int = 0 # Nombre de tours effectués par la voiture
         self.visited_checkpoints: set[int] = set() # Ensemble des identifiants de checkpoints déjà franchis par la voiture
-        self.sprite = self.build_sprite()
+        self.sprite = self.build_sprite(type_of_car)
+        self.type:str = type_of_car
 
-    
+    def _steer_factor(self) -> float:
+        """0 à l'arrêt, 1 à vitesse normale, négatif en marche arrière."""
+        return max(-1.0, min(1.0, self.speed / TURN_FULL_SPEED))
 
     def accelerate(self) -> None:
-        """Augmente la vitesse vers l'avant (touche avancer)."""
-        self.speed += CAR_ACCELERATION  # Ajoute un peu de vitesse à chaque frame où la touche est enfoncée
+        """Le moteur pousse vers l'avant."""
+        self.speed = min(self.speed + CAR_ACCELERATION , CAR_MAX_ACCELERATION[self.type] )
 
     def brake(self) -> None:
-        """Freine si la voiture avance, puis recule une fois arrêtée (touche reculer)."""
-        self.speed -= CAR_BRAKE  # Diminue la vitesse : freine d'abord, puis passe en négatif = marche arrière
+        self.speed = max(-CAR_MAX_REVERSE[self.type], self.speed - CAR_REVERSE_ACCEL)
 
     def turn_left(self) -> None:
-        """Fait tourner la voiture vers la gauche (de son point de vue)."""
-        self.angle -= CAR_TURN_SPEED  # Diminue l'angle = rotation anti-horaire à l'écran
+        self.angle -= CAR_TURN_SPEED * self._steer_factor()
 
     def turn_right(self) -> None:
-        """Fait tourner la voiture vers la droite (de son point de vue)."""
-        self.angle += CAR_TURN_SPEED  # Augmente l'angle = rotation horaire à l'écran
+        self.angle += CAR_TURN_SPEED * self._steer_factor() 
 
+    def update_position(self, type_de_case) -> None:
+        if type_de_case in { "route" , "terre" , "herbe" , "glace" , "checkpoint" , "arrivee" , "boost"}:
+            """Applique les frottements, le dérapage, puis déplace la voiture."""
+            terrain_grip = TERRAIN_GRIP[type_de_case]
+            friction = 0.01*TERRAIN_FRICTION[type_de_case]
 
-    def update_position(self,type_de_case) -> None:  # Déplace la voiture d'une frame en gérant le dérapage
-    # La direction du déplacement rattrape petit à petit la direction du nez : c'est le dérapage
-        self.move_angle += (self.angle - self.move_angle) * CAR_GRIP * (TERRAIN_GRIP[type_de_case] if type_de_case is not None else 1)
-        rad = math.radians(self.move_angle)
-        self.x += self.speed * math.sin(rad)
-        self.y -= self.speed * math.cos(rad)
+            # 1) Frottement de l'air : opposé au mouvement, proportionnel à v²
+            self.speed -=  (AIR_DRAG * self.speed * abs(self.speed))
+
+            # 2) Frottement du sol, qui dépend du terrain
+            
+            if friction >= 0 and abs(self.speed) <= friction:
+                self.speed = 0.0
+            else:
+                self.speed -= friction * (1 if self.speed > 0 else -1)
+
+            #  Plafond avant et arrière
+            self.speed = max(-CAR_MAX_REVERSE[self.type], min(CAR_MAX_ACCELERATION[self.type], self.speed))#  Plafond avant et arrière
+
+            # 3) Dérapage : la direction du mouvement rattrape celle du nez
+            diff = (self.angle - self.move_angle + 180) % 360 - 180  # Plus court chemin entre les deux angles
+            self.move_angle += diff * CAR_GRIP * terrain_grip
+
+            # 4) Déplacement
+            rad = math.radians(self.move_angle)
+            self.x += self.speed * math.sin(rad)
+            self.y -= self.speed * math.cos(rad)
+        else:
+            # Repousse la voiture à l'opposé de son mouvement et inverse la vitesse
+            rad = math.radians(self.move_angle)
+            self.x -= (self.speed if self.speed != 0 else 5) * math.sin(rad)
+            self.y += (self.speed if self.speed != 0 else 5) * math.cos(rad)
+            self.speed = -self.speed * 0.5
+            
+    
 
     def check_tile(self, tile: RoadTile | None, total_checkpoints: int) -> None:
-        """Met à jour les points de passage franchis dans l'ordre et le compteur de tours."""
-        # Ignore la vérification si la voiture sort de la grille
-        if tile is None:
-            return
+           """Met à jour les points de passage franchis dans l'ordre et le compteur de tours."""
+           # Ignore la vérification si la voiture sort de la grille
+           if tile is None:
+               return
+   
+           
+   
+           # Valide le checkpoint seulement si son numéro correspond au prochain attendu
+           if (
+               tile.type == "checkpoint"
+               and tile.checkpoint_id == len(self.visited_checkpoints)
+           ):
+               self.visited_checkpoints.add(tile.checkpoint_id)
+   
+           # Valide le tour si la voiture franchit l'arrivée après tous les checkpoints
+           elif tile.type == "arrivee":
+               if total_checkpoints > 0 and len(self.visited_checkpoints) == total_checkpoints:
+                   self.laps += 1
+                   self.visited_checkpoints.clear()  # Réinitialise pour le tour suivant
+   
 
-        if tile.type == "boost":
-            self.speed += BOOST_ACCELERATION
+    def build_sprite(self, type_of_car: str) -> pygame.Surface:  # Crée et renvoie l'image (sprite) de la voiture, dessinée une seule fois puis réutilisée à chaque frame
+        colors = {
+            "Jaune": (255, 255, 0),
+            "Bleu": (0, 120, 255),
+            "Rouge": (255, 0, 0),
+        }
+        color = colors.get(type_of_car, (255, 255, 255))  # Blanc par défaut si nom inconnu
 
-        # Valide le checkpoint seulement si son numéro correspond au prochain attendu
-        if (
-            tile.type == "checkpoint"
-            and tile.checkpoint_id == len(self.visited_checkpoints)
-        ):
-            self.visited_checkpoints.add(tile.checkpoint_id)
-
-        # Valide le tour si la voiture franchit l'arrivée après tous les checkpoints
-        elif tile.type == "arrivee":
-            if total_checkpoints > 0 and len(self.visited_checkpoints) == total_checkpoints:
-                self.laps += 1
-                self.visited_checkpoints.clear()  # Réinitialise pour le tour suivant
-
-    def build_sprite(self) -> pygame.Surface:  # Crée et renvoie l'image (sprite) de la voiture, dessinée une seule fois puis réutilisée à chaque frame
         surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)  # Surface vide de 30x50 px, transparente grâce à SRCALPHA (utile pour les coins arrondis et la rotation)
-        pygame.draw.rect(surf, (255, 255, 0), (0, 0, CAR_WIDTH,CAR_HEIGHT), border_radius=5)  # Dessine sur la surface un rectangle rouge (RGB) qui la remplit entièrement, avec des coins arrondis de 5 px
+        pygame.draw.rect(surf, color, (0, 0, CAR_WIDTH, CAR_HEIGHT), border_radius=5)  # Dessine sur la surface un rectangle de la couleur choisie avec des coins arrondis de 5 px
         return surf  # Renvoie l'image terminée, que la vue pourra faire tourner et afficher à la position de la voiture
 
 

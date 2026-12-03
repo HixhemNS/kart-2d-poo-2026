@@ -100,8 +100,8 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
         self.spawn_car()  # Fait apparaître les voitures sur le circuit
 
     def spawn_car(self) -> None:  # Crée les voitures à leur position de départ
-        self.car1 = Car(1, 1)  # Nouvelle voiture placée en (1, 1). Vérifie dans car.py s'il s'agit de pixels ou de cases
-        self.car2 = Car(1, 2)
+        self.car1 = Car(1, 1,CAR_NAMES[self.car_choice[0]])  # Nouvelle voiture placée en (1, 1). Vérifie dans car.py s'il s'agit de pixels ou de cases
+        self.car2 = Car(1, 2,CAR_NAMES[self.car_choice[1]])
 
     def is_race_finished(self) -> bool:
         """Renvoie True dès qu'un joueur atteint TOTAL_LAPS tours et enregistre le gagnant."""

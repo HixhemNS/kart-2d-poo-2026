@@ -23,12 +23,22 @@ TOTAL_LAPS = 3        # Nombre de tours à effectuer pour gagner la course
 
 # --- Voiture ---
 
-CAR_ACCELERATION = 0.05     # Vitesse ajoutée à chaque frame quand on accélère (px/frame par frame)
-BOOST_ACCELERATION = 0.25   # Vitesse ajoutée à chaque frame sur une case boost
+CAR_ACCELERATION = 0.08   # Vitesse ajoutée à chaque frame quand on accélère (px/frame par frame)
 CAR_BRAKE = 0.05            # Vitesse retirée à chaque frame quand on freine
+CAR_REVERSE_ACCEL = 0.08   # poussée en marche arrière
+CAR_MAX_REVERSE ={"Jaune": 4.0,
+                      "Bleu" : 3.9,
+                      "Rouge": 8 }        
+TURN_FULL_SPEED = 2.0       # vitesse à partir de laquelle on tourne "à fond"
+CAR_TURN_SPEED = 3.0        # vitesse de rotation max (degrés/frame)
 CAR_TURN_SPEED = 3          # Variation de l'angle à chaque frame quand on tourne
+AIR_DRAG = 0.00005   # Frottement de l'air (proportionnel à v²), identique partout
+ROLLING_RESISTANCE = 0.02   # Frottement de base des pneus sur la route
 CAR_WIDTH = 30              # Largeur de la voiture, en pixels
 CAR_HEIGHT = 50             # Longueur de la voiture, en pixels (plus long que large : dessinée verticalement)
+CAR_MAX_ACCELERATION={"Jaune": 4.0,
+                      "Bleu" : 3.9,
+                      "Rouge": 8 } 
 
 
 # --- États du jeu ---
@@ -54,14 +64,25 @@ COLOR_PANEL_BORDER = (60, 60, 100)   # Couleur de la bordure des panneaux, un pe
 CAR_GRIP = 1     # Adhérence des pneus (0 = glisse totale, 1 = aucun dérapage)
 
 TERRAIN_GRIP = {  # Adhérence de chaque terrain (1 = asphalte parfait, plus bas = plus glissant)
-    "route": 1.0,   # Asphalte : adhérence maximale
-    "terre": 0.6,   # Terre : la voiture glisse un peu dans les virages
-    "herbe": 0.45,  # Herbe : glissant et ralentit la voiture
-    "glace": 0.01,  # Glace : très glissant, la voiture dérape facilement
-    "vide": 0.0,    # Vide : aucune adhérence (la voiture tombe ou perd le contrôle)
+    "route": 1.0,       # Asphalte : adhérence maximale
+    "terre": 0.6,       # Terre : la voiture glisse un peu dans les virages
+    "herbe": 0.45,      # Herbe : glissant et ralentit la voiture
+    "glace": 0.01,      # Glace : très glissant, la voiture dérape facilement
+    "vide": 0.0,        # Vide : aucune adhérence (la voiture tombe ou perd le contrôle)
     "checkpoint": 1.0,  # Point de passage : même adhérence que la route
     "arrivee": 1.0,     # Ligne d'arrivée : même adhérence que la route
     "boost": 1.0,       # Boost : même adhérence que la route
+}
+
+TERRAIN_FRICTION = {  # Multiplie ROLLING_RESISTANCE (1 = route, plus haut = freine plus)
+    "route": 1.0,
+    "terre": 2.5,       # La terre freine un peu
+    "herbe": 5.0,       # L'herbe freine beaucoup
+    "glace": 0.2,       # La glace ne freine presque pas
+    "vide": 0.0,        # Pas de sol, donc pas de frottement (seulement l'air)
+    "checkpoint": 1.0,
+    "arrivee": 1.0,
+    "boost": -3000.0,      # Frottement négatif : la case pousse la voiture
 }
 
 LEGENDE = {"R": "route", "H": "herbe", "T": "terre", "G": "glace", "V": "vide",
@@ -159,5 +180,9 @@ PAUSE_MENU_PRINCIPAL = 1        # Index de l'option Menu principal
 
 # --- Contenu des choix ---
 NUMBER_OF_PLAYERS = 2
-CAR_NAMES = ["Rouge", "Bleue", "Jaune"]
+CAR_NAMES = ["Rouge", "Bleu", "Jaune"]
 CIRCUIT_NAMES = ["circuit 1", "circuit 2", "circuit 3", "circuit 4", "circuit 5"]
+
+##if friction >= 0 and abs(self.speed) <= friction:# il peut etre négatif dans le cas des boosts 
+        #    self.speed = 0.0                                    # La voiture s'arrête net, sans osciller
+        #else:
