@@ -1,5 +1,5 @@
 import pygame  # Bibliothèque graphique utilisée pour créer et dessiner les images (Surface, draw…)
-from constants import TILE_SIZE , TERRAIN_GRIP  # Taille d'une case en pixels (64), définie dans constants.py
+from constants import TILE_SIZE  # Taille d'une case en pixels (64), définie dans constants.py
 
 
 import random
@@ -14,7 +14,6 @@ class RoadTile:
         self.type = type  # Type de la case : "route", "herbe", "terre", "glace" ou "vide"
         self.checkpoint_id: int | None = None  # Numéro du checkpoint si la case est un checkpoint, sinon None
         self.sprite: pygame.Surface | None = None  # Image de la case, gardée en mémoire (cache). None au départ, car elle n'est créée qu'au premier affichage
-        self.coef= TERRAIN_GRIP[type]
 
     def _draw_asphalt(self, surface: pygame.Surface, s: int, rng: random.Random) -> None:
         """Dessine l'asphalte de base sur la surface donnée, avec un peu de grain et éventuellement une fissure."""
@@ -79,20 +78,22 @@ class RoadTile:
                     pygame.draw.line(surface, (240, 250, 255), (x, y), (nx, ny), 1)
                     x, y = nx, ny
 
-        elif self.type == "boost":
-            # Dessine la texture d'asphalte comme fond de la case
+        elif self.type == "boost":  # ---- BOOST ----
+            # Dessine l'asphalte comme fond de la case
             self._draw_asphalt(surface, s, rng)
 
-            # Répète le dessin deux fois avec un décalage horizontal (à gauche puis à droite du centre)
-            for offset in (-s // 6, s // 6):
-                # Définit les trois sommets (haut, pointe droite, bas) pour former un chevron
-                points = [
-                    (s // 2 - 10 + offset, s // 4),
-                    (s // 2 + 8 + offset, s // 2),
-                    (s // 2 - 10 + offset, 3 * s // 4),
-                ]
-                # Trace une ligne brisée orange (RGB : 255, 140, 0) de 5 pixels d'épaisseur
-                pygame.draw.lines(surface, (255, 140, 0), False, points, 5)
+            # Calcule les 4 sommets (haut, droite, bas, gauche) d'un losange centré
+            centre = s // 2
+            demi = s // 4
+            losange = [
+                (centre, centre - demi),
+                (centre + demi, centre),
+                (centre, centre + demi),
+                (centre - demi, centre),
+            ]
+            # Trace un losange orange plein avec un contour jaune clair
+            pygame.draw.polygon(surface, (255, 140, 0), losange)
+            pygame.draw.polygon(surface, (255, 210, 80), losange, 3)
 
         elif self.type == "checkpoint": # ---- CHECKPOINT ----
             surface.fill((45, 130, 215))  # Remplit toute la case avec un fond bleu vif

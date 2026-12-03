@@ -33,54 +33,77 @@ class Circuit:
 
         return pos1, pos2
     def _init_checkpoints(self) -> int:
-            """Numérote les checkpoints dans l'ordre du circuit depuis la ligne d'arrivée."""
-            # 1. Cherche la position (colonne, ligne) de la ligne d'arrivée
-            depart = None
-            for row in range(self.rows):
-                for col in range(self.cols):
-                    if self.grid[row][col].type == "arrivee":
-                        depart = (col, row)
-    
-            if depart is None:
-                return 0
-    
-            checkpoint_id = 0
-            visites = {depart}  # Mémorise les cases déjà parcourues pour ne pas boucler
-            a_explorer = [(depart[0] + 1, depart[1])]  # Commence à droite de l'arrivée (sens du circuit)
-    
-            # 2. Suit la route case par case jusqu'à revenir à l'arrivée
-            while a_explorer:
-                col, row = a_explorer.pop(0)  # Récupère la prochaine case du chemin
-                tile = self.get_tile(col, row)
-    
-                # Ignore les cases hors grille, déjà visitées ou hors piste (herbe, vide)
-                if tile is None or (col, row) in visites or tile.type in ("herbe", "vide"):
-                    continue
-                visites.add((col, row))
-    
-                # Si on découvre un checkpoint non numéroté, on lui donne le numéro suivant
-                if tile.type == "checkpoint" and tile.checkpoint_id is None:
-                    # Regroupe les cases "checkpoint" collées entre elles sous le même numéro
-                    pile = [(col, row)]
-                    tile.checkpoint_id = checkpoint_id
-                    while pile:
-                        c, r = pile.pop()
-                        for dc, dr in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                            voisin = self.get_tile(c + dc, r + dr)
-                            if (
-                                voisin is not None
-                                and voisin.type == "checkpoint"
-                                and voisin.checkpoint_id is None
-                            ):
-                                voisin.checkpoint_id = checkpoint_id
-                                pile.append((c + dc, r + dr))
-                    checkpoint_id += 1
-    
-                # Ajoute les 4 cases voisines pour continuer à suivre la piste
-                for dc, dr in ((1, 0), (0, 1), (-1, 0), (0, -1)):
-                    a_explorer.append((col + dc, row + dr))
-    
-            return checkpoint_id
+        """Numérote les checkpoints dans l'ordre du circuit depuis la ligne d'arrivée."""
+        # 1. Cherche la position (colonne, ligne) de la ligne d'arrivée
+        depart = None
+        pos_j1 = None
+
+        # 1. Repère la ligne d'arrivée et le départ du joueur 1.
+        for row in range(self.rows):
+            for col in range(self.cols):
+                tile_type = self.grid[row][col].type
+                if tile_type == "arrivee":
+                    depart = (col, row)
+                elif tile_type == "depart_1":
+                    pos_j1 = (col, row)
+
+        if depart is None:
+            return 0
+
+        # 2. Détermine le sens de départ (du bloc 1 vers la ligne d'arrivée).
+        directions = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+        if pos_j1 is not None:
+            dx = depart[0] - pos_j1[0]
+            dy = depart[1] - pos_j1[1]
+            sens_principal = (
+                0 if dx == 0 else (1 if dx > 0 else -1),
+                0 if dy == 0 else (1 if dy > 0 else -1),
+            )
+            if sens_principal in directions:
+                directions.remove(sens_principal)
+                directions.insert(0, sens_principal)
+
+        # 3. Trouve la première case roulable juste après l'arrivée.
+        a_explorer = []
+        for dc, dr in directions:
+            voisin = self.get_tile(depart[0] + dc, depart[1] + dr)
+            if voisin is not None and voisin.type not in ("herbe", "vide", "depart_1", "depart_2"):
+                a_explorer.append((depart[0] + dc, depart[1] + dr))
+                break
+
+        checkpoint_id = 0
+        visites = {depart}
+
+        # 4. Parcourt la piste case par case jusqu'à revenir à l'arrivée.
+        while a_explorer:
+            col, row = a_explorer.pop(0)
+            tile = self.get_tile(col, row)
+
+            if tile is None or (col, row) in visites or tile.type in ("herbe", "vide"):
+                continue
+            visites.add((col, row))
+
+            # Numérote tout bloc de cases checkpoint collées entre elles.
+            if tile.type == "checkpoint" and tile.checkpoint_id is None:
+                pile = [(col, row)]
+                tile.checkpoint_id = checkpoint_id
+                while pile:
+                    c, r = pile.pop()
+                    for dc, dr in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                        voisin = self.get_tile(c + dc, r + dr)
+                        if (
+                            voisin is not None
+                            and voisin.type == "checkpoint"
+                            and voisin.checkpoint_id is None
+                        ):
+                            voisin.checkpoint_id = checkpoint_id
+                            pile.append((c + dc, r + dr))
+                checkpoint_id += 1
+
+            for dc, dr in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+                a_explorer.append((col + dc, row + dr))
+
+        return checkpoint_id
 
     def get_tile(self, col: int, row: int) -> RoadTile | None:  # Renvoie la case située à (colonne, ligne), ou None si cette position est hors du circuit
         if 0 <= row < self.rows and 0 <= col < self.cols:  # Vérifie que la ligne et la colonne sont bien dans les limites de la grille

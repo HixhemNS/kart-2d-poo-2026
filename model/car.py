@@ -1,15 +1,14 @@
-from numpy import tile
 import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE , CAR_BRAKE , CAR_TURN_SPEED,CAR_GRIP , TERRAIN_GRIP,
-    TERRAIN_FRICTION ,CAR_REVERSE_ACCEL,CAR_MAX_REVERSE,TURN_FULL_SPEED,AIR_DRAG,CAR_MAX_ACCELERATION
-    , TERRAIN_TRACTION , DRIFT_THRESHOLD
+    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_TURN_SPEED, CAR_GRIP, TERRAIN_GRIP,
+    TERRAIN_FRICTION, CAR_REVERSE_ACCEL, CAR_MAX_REVERSE, TURN_FULL_SPEED, AIR_DRAG,
+    CAR_MAX_ACCELERATION, TERRAIN_TRACTION, DRIFT_THRESHOLD, BOOST_MAX_BONUS, DRIFT_FRICTION_MULT
 )
 from model.road_tile import RoadTile
 
 class Car:
-
+    """Représente une voiture, sa physique de déplacement et sa progression sur le circuit."""
     def __init__(self, start_col: int, start_row: int,type_of_car:str):
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
@@ -42,13 +41,15 @@ class Car:
                          self.speed - CAR_REVERSE_ACCEL * traction)
 
     def turn_left(self) -> None:
+        """Fait tourner la voiture vers la gauche selon sa vitesse."""
         self.angle -= CAR_TURN_SPEED * self._steer_factor()
 
     def turn_right(self) -> None:
+        """Fait tourner la voiture vers la droite selon sa vitesse."""
         self.angle += CAR_TURN_SPEED * self._steer_factor() 
 
     def update_position(self, type_de_case) -> None:
-        """Applique les frottements, le dérapage avec seuil, puis déplace la voiture."""
+        """Met à jour la vitesse, le dérapage et la position de la voiture pour une frame."""
         if type_de_case in TERRAIN_TRACTION:
             # Mémorise le terrain, utilisé par accelerate() et brake() pour la traction
             self.terrain = type_de_case
@@ -59,33 +60,34 @@ class Car:
             # 1) Frottement de l'air : opposé au mouvement, proportionnel à v²
             self.speed -= AIR_DRAG * self.speed * abs(self.speed)
 
-            # 2) Frottement du sol, qui dépend du terrain
+            # 2) Dérapage : compare l'écart entre l'orientation et la trajectoire réelle
+            diff = (self.angle - self.move_angle + 180) % 360 - 180
+            lateral_force = abs(diff) * abs(self.speed)
+
+            if lateral_force < DRIFT_THRESHOLD[type_de_case]:
+                # Adhérence normale : la voiture suit l'orientation de son nez
+                self.move_angle = self.angle
+            else:
+                # Dérapage : la trajectoire rattrape lentement l'orientation et le sol freine plus fort
+                self.move_angle += diff * CAR_GRIP * terrain_grip
+                if friction > 0:
+                    friction *= DRIFT_FRICTION_MULT
+            
+            # 3) Frottement du sol, qui dépend du terrain et l'état de dérapage
             if abs(self.speed) <= friction:
                 self.speed = 0.0
             else:
                 self.speed -= friction * (1 if self.speed > 0 else -1)
 
-            # Plafond avant et arrière
-            self.speed = max(-CAR_MAX_REVERSE[self.type],
-                             min(CAR_MAX_ACCELERATION[self.type], self.speed))
-
-            # 3) Dérapage avec seuil de déclenchement
-            # Plus court chemin entre l'angle du nez et la direction du mouvement
-            diff = (self.angle - self.move_angle + 180) % 360 - 180
-            lateral_force = abs(diff) * abs(self.speed)
-
-            if lateral_force < DRIFT_THRESHOLD[type_de_case]:
-                # Sous le seuil : les pneus accrochent, la voiture suit son nez
-                self.move_angle = self.angle
-            else:
-                # Au-dessus : la voiture glisse et rattrape lentement sa direction,
-                # d'autant plus lentement que le terrain est glissant
-                self.move_angle += diff * CAR_GRIP * terrain_grip
-
+            # 4) Limite la vitesse maximale (augmentée sur une case boost)
+            max_speed = CAR_MAX_ACCELERATION[self.type]
+            if type_de_case == "boost":
+                max_speed += BOOST_MAX_BONUS
+            self.speed = max(-CAR_MAX_REVERSE[self.type], min(max_speed, self.speed)) # Plafond avant et arrière
             # Garde move_angle entre 0 et 360 pour éviter qu'il grandisse sans fin
             self.move_angle %= 360
 
-            # 4) Déplacement
+            # 4) Déplacement selon la direction réelle de mouvement
             rad = math.radians(self.move_angle)
             self.x += self.speed * math.sin(rad)
             self.y -= self.speed * math.cos(rad)
@@ -97,9 +99,6 @@ class Car:
             self.angle = self.last_checkpoint_angle
             self.move_angle = self.last_checkpoint_angle
             self.speed = 0.0
-
-            
-    
 
     def check_tile(self, tile: RoadTile | None, total_checkpoints: int) -> None:
            """Vérifie le passage sur un checkpoint ou sur la ligne d'arrivée.
@@ -114,9 +113,7 @@ class Car:
            # Ignore la vérification si la voiture sort de la grille
            if tile is None:
                return
-   
            
-   
            # Valide le checkpoint seulement si son numéro correspond au prochain attendu
            if (
                tile.type == "checkpoint"
@@ -135,12 +132,14 @@ class Car:
    
 
     def build_sprite(self, type_of_car: str) -> pygame.Surface:
+        """Charge l'image de la voiture et la redimensionne."""
         surf = pygame.image.load(f"{type_of_car}.png").convert_alpha()
         surf = pygame.transform.smoothscale(surf, (CAR_WIDTH, CAR_HEIGHT))
         return surf
 
 
-    def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:  # Renvoie l'image de la voiture tournée selon son angle, et le rectangle qui indique où l'afficher
+    def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
+        """Renvoie l'image de la voiture tournée selon son angle, et le rectangle qui indique où l'afficher."""
         rotated = pygame.transform.rotate(self.sprite, -self.angle)  # Crée une copie tournée du sprite d'origine (angle en degrés). Le signe "-" inverse le sens car pygame tourne dans le sens anti-horaire
         rect = rotated.get_rect(center=(int(self.x), int(self.y)))  # Crée un rectangle de la taille de l'image tournée, centré sur la position de la voiture (int car pygame veut des pixels entiers)
         return rotated, rect  # Renvoie les deux, pour que la vue fasse : screen.blit(rotated, rect)

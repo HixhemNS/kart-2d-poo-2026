@@ -1,8 +1,4 @@
-# =============================================================================
-# constants.py
-# Regroupe les constantes du jeu.
-# =============================================================================
-
+"""Regroupe les constantes du jeu."""
 
 # --- Grille et affichage ---
 
@@ -42,18 +38,20 @@ CAR_MAX_REVERSE = {
 
 # Variations de vitesse par tick.
 CAR_ACCELERATION = 0.12
-CAR_BRAKE = 0.05          # Importé, mais non utilisé par car.py.
+CAR_BRAKE = 0.05          # Décélération lors du freinage en marche avant.
 CAR_REVERSE_ACCEL = 0.15  # Utilisé à la fois pour freiner et reculer.
 
+# Bonus liés aux cases de boost.
+BOOST_ACCEL = 0.08        # Poussée ajoutée sur une case boost.
+BOOST_MAX_BONUS = 1.5     # Dépassement autorisé de la vitesse maximale.
 
 # --- Voitures : direction et résistances ---
 
 TURN_FULL_SPEED = 1.8    # Vitesse à partir de laquelle le braquage est maximal.
 CAR_TURN_SPEED = 3.0     # Degrés par tick à braquage maximal.
-CAR_TURN_SPEED = 3.0     # Deuxième définition conservée à l'identique.
 AIR_DRAG = 0.0015        # Résistance de l'air proportionnelle à la vitesse au carré.
 ROLLING_RESISTANCE = 0.02  # Conservé : car.py utilise directement 0.01.
-
+DRIFT_FRICTION_MULT = 2.5  # Multiplicateur de frottement quand la voiture dérape.
 
 # --- Terrains : traction, roulement et dérapage ---
 
@@ -134,80 +132,76 @@ LEGENDE = {
             }
 
 CIRCUITS = [
-        [
-     "HHHHHHHHHHHHHHHH",
-     "HH1FRRBBTTTTTRHH",
-     "HH2HHHHHHHHHHRHH",
-     "HHRHHHHHHHHHHCHH",
-     "HHRHVVVVHHHHHRHH",
-     "HHRHVVVVHRRRRRHH",
-     "HHCHVVVVHRHHHHHH",
-     "HHRHVVVVHCHHHHHH",
-     "HHRHHHHHHRBBBRHH",
-     "HHRHHHHHHHHHHRHH",
-     "HHRRRGGGGGGRRRHH",
-     "HHHHHHHHHHHHHHHH",
- ] ,
-
-        [
-     "HHHHHHHHHHHHHHHH",
-     "HHHHHHHHHHHHHHHH",
-     "HH1RFRRBBBRRRHHH",
-     "HH2RHHHHHHHHRRHH",
-     "HHRHHHHHHHHHHRHH",
-     "HHCHHVVVVVVHHCHH",
-     "HHGHHVVVVVVHHGHH",
-     "HHRHHHHHHHHHHRHH",
-     "HHRRHHHHHHHHRRHH",
-     "HHHRRRRGCGGRRHHH",
-     "HHHHHHHHHHHHHHHH",
-     "HHHHHHHHHHHHHHHH",
-        ],
-
-        [
-     "HHHHHHHHHHHHHHHH",
-     "HTTTT1FRBBRTTTTH",
-     "HTHHH2HHHHHHHHTH",
-     "HTHHHHHHHHHHHHTH",
-     "HTHHHHHHHHHHHHTH",
-     "HCHHTTTTCTTTHHCH",
-     "HTHHTHHHHHHTHHTH",
-     "HTHHTVVVVVVTHHTH",
-     "HTHHTVVVVVVTHHTH",
-     "HTHHTHHHHHHTHHTH",
-     "HTBBTHHHHHHTBBTH",
-     "HHHHHHHHHHHHHHHH",
-        ],
-
-        [
-     "VVVVVVVVVVVVVVVV",
-     "V1RFRRRVVVVVVVVV",
-     "V2VVVVRVVVVVVVVV",
-     "VRVVVVRRBBBRRRVV",
-     "VCVVVVVVVVVVVRVV",
-     "VRVVVVVVVVVVVRVV",
-     "VRVVVVVVVVVVVCVV",
-     "VRRRRVVVVVVVVRVV",
-     "VVVVRVVVVVVVVRVV",
-     "VVVVRVVVVVVVVRVV",
-     "VVVVRRRRCGGRRRVV",
-     "VVVVVVVVVVVVVVVV",
- ],
-
- [
-     "HHHHHHHHHHHHHHHH",
-     "H1RFRRRRBBBRRRRH",
-     "H2HHHHHHHHHHHHRH",
-     "HRHHVVVHHHHHHHGH",
-     "HRHHVVVHHHHHHHGH",
-     "HRHHHHHHHHHHHHCH",
-     "HCHHHHTTCCTHHHRH",
-     "HRHHHHTHHHTHHHRH",
-     "HRHHHHTHHHTHHHRH",
-     "HRHHHHTHHHTHHHRH",
-     "HRBBBBTHHHTRRRRH",
-     "HHHHHHHHHHHHHHHH",
-        ]
+    [
+        "HHHHHHHHHHHHHHHH",
+        "H12FRRBBTTTTTRHH",
+        "HHHHHHHHHHHHHRHH",
+        "HHRHHHHHHHHHHCHH",
+        "HHRHVVVVHHHHHRHH",
+        "HHRHVVVVHRRRRRHH",
+        "HHCHVVVVHRHHHHHH",
+        "HHRHVVVVHCHHHHHH",
+        "HHRHHHHHHRBBBRHH",
+        "HHRHHHHHHHHHHRHH",
+        "HHRRRGGGGGGRRRHH",
+        "HHHHHHHHHHHHHHHH",
+    ],
+    [
+        "HHHHHHHHHHHHHHHH",
+        "HHHHHHHHHHHHHHHH",
+        "H12RFRRBBBRRRHHH",
+        "HHHRHHHHHHHHRRHH",
+        "HHRHHHHHHHHHHRHH",
+        "HHCHHVVVVVVHHCHH",
+        "HHGHHVVVVVVHHGHH",
+        "HHRHHHHHHHHHHRHH",
+        "HHRRHHHHHHHHRRHH",
+        "HHHRRRRGCGGRRHHH",
+        "HHHHHHHHHHHHHHHH",
+        "HHHHHHHHHHHHHHHH",
+    ],
+    [
+        "HHHHHHHHHHHHHHHH",
+        "HTTT12FRBBRTTTTH",
+        "HTHHHHHHHHHHHHTH",
+        "HTHHHHHHHHHHHHTH",
+        "HTHHHHHHHHHHHHTH",
+        "HCHHTTTTCTTTHHCH",
+        "HTHHTHHHHHHTHHTH",
+        "HTHHTVVVVVVTHHTH",
+        "HTHHTVVVVVVTHHTH",
+        "HTHHTHHHHHHTHHTH",
+        "HTBBTHHHHHHTBBTH",
+        "HHHHHHHHHHHHHHHH",
+    ],
+    [
+        "VVVVVVVVVVVVVVVV",
+        "V12FRRRVVVVVVVVV",
+        "VVVVVVRVVVVVVVVV",
+        "VRVVVVRRBBBRRRVV",
+        "VCVVVVVVVVVVVRVV",
+        "VRVVVVVVVVVVVRVV",
+        "VRVVVVVVVVVVVCVV",
+        "VRRRRVVVVVVVVRVV",
+        "VVVVRVVVVVVVVRVV",
+        "VVVVRVVVVVVVVRVV",
+        "VVVVRRRRCGGRRRVV",
+        "VVVVVVVVVVVVVVVV",
+    ],
+    [
+        "HHHHHHHHHHHHHHHH",
+        "H12FRRRRBBBRRRRH",
+        "HRHHHHHHHHHHHHRH",
+        "HRHHVVVHHHHHHHGH",
+        "HRHHVVVHHHHHHHGH",
+        "HRHHHHHHHHHHHHCH",
+        "HCHHHHTTCCTHHHRH",
+        "HRHHHHTHHHTHHHRH",
+        "HRHHHHTHHHTHHHRH",
+        "HRHHHHTHHHTHHHRH",
+        "HRBBBBTHHHTRRRRH",
+        "HHHHHHHHHHHHHHHH",
+    ],
 ]
 
 

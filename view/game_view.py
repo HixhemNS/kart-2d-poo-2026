@@ -1,6 +1,7 @@
 import pygame  # Bibliothèque graphique : dessin, polices, affichage de la fenêtre
 from constants import (  # Importe les constantes utiles pour l'affichage
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,  # Taille de la fenêtre (1024x768) et taille d'une case (64 px)
+    CAR_WIDTH, CAR_HEIGHT,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,  # Couleurs de l'interface (fond, texte, jaune d'accent, boutons, bordures)
     GameState,  # États du jeu, pour savoir quel écran dessiner
     MENU_OPTIONS, PAUSE_OPTIONS,  # Textes des options du menu principal et du menu pause
@@ -39,10 +40,12 @@ class GameView:
     # --- Outils de dessin communs ---
 
     def _draw_title(self, text: str, y: int) -> None:  # Dessine un titre jaune centré horizontalement
+        """Dessine un titre jaune centré horizontalement à la hauteur y."""
         title_surf = self.font.render(text, True, COLOR_ACCENT)  # Transforme le texte en image (True = lissage), en jaune
         self.screen.blit(title_surf, title_surf.get_rect(center=(WINDOW_WIDTH // 2, y)))  # Colle le titre centré à la hauteur y
 
     def _draw_button(self, label: str, y: int, selected: bool) -> None:  # Dessine un bouton centré ; l'option sélectionnée est en jaune
+        """Dessine un bouton centré à la hauteur y ; s'il est sélectionné, il a une bordure et un texte jaunes."""
         rect = pygame.Rect(0, 0, 360, 50)  # Rectangle du bouton de 360x50 px
         rect.center = (WINDOW_WIDTH // 2, y)  # Centre le bouton horizontalement, à la hauteur y
         pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)  # Fond du bouton avec des coins arrondis
@@ -53,10 +56,12 @@ class GameView:
         self.screen.blit(text_surf, text_surf.get_rect(center=rect.center))  # Colle le texte au centre du bouton
 
     def _draw_hint(self, text: str) -> None:  # Dessine une ligne d'aide (touches à utiliser) en bas de l'écran
+        """Dessine une ligne d'aide (touches à utiliser) centrée, 40 px au-dessus du bas de l'écran."""
         hint_surf = self.small_font.render(text, True, COLOR_TEXT)  # Crée l'image du texte d'aide
         self.screen.blit(hint_surf, hint_surf.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT - 40)))  # Colle le texte centré, 40 px au-dessus du bas
 
     def _draw_overlay(self) -> None:  # Assombrit tout l'écran (utilisé pour la pause et la fin de course)
+        """Assombrit tout l'écran avec un calque noir semi-transparent (pause et fin de course)."""
         overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)  # Calque transparent de la taille de la fenêtre
         overlay.fill((0, 0, 0, 160))  # Noir semi-transparent (160 sur 255)
         self.screen.blit(overlay, (0, 0))  # Colle le calque par-dessus la course
@@ -64,24 +69,41 @@ class GameView:
     # --- Écrans ---
 
     def draw_menu(self, model: GameModel) -> None:  # Dessine l'écran du menu principal
+        """Dessine l'écran du menu principal : titre, boutons et aide des touches."""
         self._draw_title("Jeu de course 2D", 160)  # Titre en haut de l'écran
         for i, label in enumerate(MENU_OPTIONS):  # Parcourt les options dans le même ordre que l'automate
             self._draw_button(label, 320 + i * 80, i == model.menu_index)  # Un bouton tous les 80 px ; l'option choisie est en jaune
         self._draw_hint("Haut / Bas : choisir    Entrée : valider    Échap : quitter")  # Rappel des touches
 
     def _draw_circuit_choice(self, model: GameModel) -> None:  # Dessine la liste des circuits
+        """Dessine la liste des circuits, avec le circuit déjà validé marqué « (actuel) »."""
         self._draw_title("Choisir le circuit", 140)  # Titre de l'écran
         for i, name in enumerate(CIRCUIT_NAMES):  # Parcourt tous les circuits
             label = name + ("  (actuel)" if i == model.selected_circuit else "")  # Indique le circuit déjà validé
             self._draw_button(label, 240 + i * 70, i == model.circuit_index)  # Le circuit surligné est en jaune
         self._draw_hint("Haut / Bas : choisir    Entrée : valider    Échap : annuler")  # Rappel des touches
 
-    def _draw_car_choice(self, model: GameModel) -> None:  # Dessine le choix des voitures des deux joueurs
-        self._draw_title("Choisir les voitures", 160)  # Titre de l'écran
-        for i in range(NUMBER_OF_PLAYERS):  # Un bouton par joueur
-            label = f"Joueur {i + 1} :  < {CAR_NAMES[model.car_choice[i]]} >"  # Exemple : "Joueur 1 :  < Rouge >"
-            self._draw_button(label, 320 + i * 80, i == model.player_cursor)  # Le joueur surligné est en jaune
-        self._draw_hint("J1 : Gauche / Droite    J2 : Q / D    Entrée : valider    Échap : annuler")  # Rappel des touches
+    def _draw_car_choice(self, model: GameModel) -> None:
+        """Affiche l'écran de sélection des voitures pour les deux joueurs."""
+        self._draw_title("Choisir les voitures", 160)
+
+        for i in range(NUMBER_OF_PLAYERS):
+            car_name = CAR_NAMES[model.car_choice[i]]
+            y_pos = 320 + i * 110  # Espacement vertical augmenté pour laisser la place à l'image
+
+            # 1. Dessine le bouton du joueur
+            label = f"Joueur {i + 1} :  < {car_name} >"
+            self._draw_button(label, y_pos, True)
+
+            # 2. Charge et affiche l'aperçu de la voiture à droite du bouton
+            preview_img = pygame.image.load(f"{car_name}.png").convert_alpha()
+            preview_img = pygame.transform.smoothscale(preview_img, (CAR_WIDTH * 2, CAR_HEIGHT * 2))  # Agrandi x2 pour bien voir
+
+            # Positionne l'image à droite du centre de l'écran, à 250 px du centre
+            img_rect = preview_img.get_rect(center=(self.screen.get_width() // 2 + 250, y_pos))
+            self.screen.blit(preview_img, img_rect)
+
+        self._draw_hint("J1 : Q / D  -  J2 : Gauche / Droite  -  Entrée : valider -  Échap : annuler")
 
     def _draw_hud(self, model: GameModel) -> None:
         """Affiche en haut de l'écran les tours et les points de passage de chaque joueur."""
@@ -118,6 +140,7 @@ class GameView:
             self.screen.blit(text_surf, text_surf.get_rect(center=panel.center))
 
     def _draw_racing(self, model: GameModel) -> None:  # Dessine l'écran de course : le circuit puis les voitures
+        """Dessine l'écran de course : le circuit, les deux voitures puis le panneau d'information."""
 
         for row_idx, row in enumerate(model.circuit.grid):  # Parcourt chaque ligne de la grille avec son numéro de ligne
             for col_idx, tile in enumerate(row):  # Parcourt chaque case de la ligne avec son numéro de colonne
@@ -133,6 +156,7 @@ class GameView:
         self._draw_hud(model)  # Dessine les panneaux d'information des deux joueurs en haut de l'écran
 
     def _draw_pause(self, model: GameModel) -> None:  # Dessine le menu pause par-dessus la course
+        """Dessine le menu pause par-dessus la course figée, avec un calque sombre."""
         self._draw_overlay()  # Assombrit la course
         self._draw_title("PAUSE", 240)  # Titre de l'écran
         for i, label in enumerate(PAUSE_OPTIONS):  # Parcourt les options "Continuer" et "Menu principal"
@@ -142,11 +166,11 @@ class GameView:
     def _draw_end(self, model: GameModel) -> None:
         """Dessine l'écran de fin par-dessus la course."""
         self._draw_overlay()  # Assombrit la course
-        self._draw_title("COURSE TERMINÉE", 300)  # Titre de l'écran
+        self._draw_title("COURSE TERMINÉE", 260)  # Titre de l'écran
         if model.winner is not None:
             gagnant_surf = self.font.render(f"Vainqueur : Joueur {model.winner}", True, COLOR_ACCENT)
             self.screen.blit(gagnant_surf, gagnant_surf.get_rect(center=(WINDOW_WIDTH // 2, 320)))
         score_text = f"J1 : {model.car1.laps}/{TOTAL_LAPS} tours   |   J2 : {model.car2.laps}/{TOTAL_LAPS} tours"
         score_surf = self.small_font.render(score_text, True, COLOR_TEXT)
-        self.screen.blit(score_surf, score_surf.get_rect(center=(WINDOW_WIDTH // 2, 370)))
+        self.screen.blit(score_surf, score_surf.get_rect(center=(WINDOW_WIDTH // 2, 390)))
         self._draw_hint("Entrée : menu principal    R : rejouer")  # Rappel des touches

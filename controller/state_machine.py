@@ -96,11 +96,8 @@ class StateMachine:
     # La conduite (Z/S/Q/D, flèches...) n'est pas gérée ici, mais dans InputHandler.
 
     def touche_course(self, key):
-        if key == pygame.K_SPACE:
-            self.faire("use_object_1")
-        elif key == pygame.K_RETURN:
-            self.faire("use_object_2")
-        elif key == pygame.K_ESCAPE:
+        """Gère les touches ponctuelles pendant la course (mise en pause)."""
+        if key == pygame.K_ESCAPE:
             self.aller_a(GameState.PAUSE, "open_pause")
 
     # ---------- Menu pause ----------

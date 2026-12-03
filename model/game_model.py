@@ -19,7 +19,6 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
         self.circuit_index: int = 0            # Circuit surligné dans CHOIX_CIRCUIT
         self.selected_circuit: int = 0         # Circuit validé, utilisé par la course
         self.car_choice: list[int] = [0] * NUMBER_OF_PLAYERS   # Voiture choisie par J1 et J2
-        self.player_cursor: int = 0            # Joueur surligné dans CHOIX_VOITURES
         self._car_backup: list[int] = list(self.car_choice)    # Copie pour annuler avec Échap
         self.circuit: Circuit | None = None  # Le circuit n'existe pas encore (None) : il sera créé quand on lance une course
         self.car1: Car | None = None
@@ -56,10 +55,6 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
         """Sauvegarde les voitures actuelles pour pouvoir les restaurer avec Échap."""
         self._car_backup = list(self.car_choice)
         self.player_cursor = 0
-
-    def move_player_cursor(self, delta: int) -> None:
-        """Change le joueur surligné. delta vaut -1 ou +1."""
-        self.player_cursor = (self.player_cursor + delta) % NUMBER_OF_PLAYERS
 
     def change_car(self, player: int, delta: int) -> None:
         """Change la voiture du joueur donné (0 = J1, 1 = J2). delta vaut -1 ou +1."""
@@ -126,10 +121,6 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
 
         # Aucun joueur n'a atteint l'objectif : la course continue
         return False
-
-    def use_object(self, player: int) -> None:
-        """Utilise l'objet du joueur donné. Les objets ne sont pas encore codés."""
-        pass
 
     def end_race(self) -> None:
         """Action de la transition vers FIN_COURSE. Rien à faire pour l'instant."""
