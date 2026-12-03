@@ -72,6 +72,8 @@ TERRAIN_GRIP = {  # Adhérence de chaque terrain (1 = asphalte parfait, plus bas
     "checkpoint": 1.0,  # Point de passage : même adhérence que la route
     "arrivee": 1.0,     # Ligne d'arrivée : même adhérence que la route
     "boost": 1.0,       # Boost : même adhérence que la route
+    "depart_1": 1.0,  # Même adhérence que la route
+    "depart_2": 1.0,  # Même adhérence que la route
 }
 
 TERRAIN_FRICTION = {  # Multiplie ROLLING_RESISTANCE (1 = route, plus haut = freine plus)
@@ -83,16 +85,20 @@ TERRAIN_FRICTION = {  # Multiplie ROLLING_RESISTANCE (1 = route, plus haut = fre
     "checkpoint": 1.0,
     "arrivee": 1.0,
     "boost": -3000.0,      # Frottement négatif : la case pousse la voiture
+    "depart_1": 1.0,  # Même frottement que la route
+    "depart_2": 1.0,  # Même frottement que la route
 }
 
 LEGENDE = {"R": "route", "H": "herbe", "T": "terre", "G": "glace", "V": "vide",
-            "B": "boost", "C": "checkpoint", "F": "arrivee",}  # Lettre -> type de case
+            "B": "boost", "C": "checkpoint", "F": "arrivee",
+            "1": "depart_1",
+            "2": "depart_2"}  # Lettre -> type de case
 
 CIRCUITS = [
         [
      "HHHHHHHHHHHHHHHH",
-     "HHRFRRBBTTTTTRHH",
-     "HHRHHHHHHHHHHRHH",
+     "HH1FRRBBTTTTTRHH",
+     "HH2HHHHHHHHHHRHH",
      "HHRHHHHHHHHHHCHH",
      "HHRHVVVVHHHHHRHH",
      "HHRHVVVVHRRRRRHH",
@@ -107,8 +113,8 @@ CIRCUITS = [
         [
      "HHHHHHHHHHHHHHHH",
      "HHHHHHHHHHHHHHHH",
-     "HHHRFRRBBBRRRHHH",
-     "HHRRHHHHHHHHRRHH",
+     "HH1RFRRBBBRRRHHH",
+     "HH2RHHHHHHHHRRHH",
      "HHRHHHHHHHHHHRHH",
      "HHCHHVVVVVVHHCHH",
      "HHGHHVVVVVVHHGHH",
@@ -121,8 +127,8 @@ CIRCUITS = [
 
         [
      "HHHHHHHHHHHHHHHH",
-     "HTTTTRFRBBRTTTTH",
-     "HTHHHHHHHHHHHHTH",
+     "HTTTT1FRBBRTTTTH",
+     "HTHHH2HHHHHHHHTH",
      "HTHHHHHHHHHHHHTH",
      "HTHHHHHHHHHHHHTH",
      "HCHHTTTTCTTTHHCH",
@@ -136,8 +142,8 @@ CIRCUITS = [
 
         [
      "VVVVVVVVVVVVVVVV",
-     "VRRFRRRVVVVVVVVV",
-     "VRVVVVRVVVVVVVVV",
+     "V1RFRRRVVVVVVVVV",
+     "V2VVVVRVVVVVVVVV",
      "VRVVVVRRBBBRRRVV",
      "VCVVVVVVVVVVVRVV",
      "VRVVVVVVVVVVVRVV",
@@ -151,8 +157,8 @@ CIRCUITS = [
 
  [
      "HHHHHHHHHHHHHHHH",
-     "HRRFRRRRBBBRRRRH",
-     "HRHHHHHHHHHHHHRH",
+     "H1RFRRRRBBBRRRRH",
+     "H2HHHHHHHHHHHHRH",
      "HRHHVVVHHHHHHHGH",
      "HRHHVVVHHHHHHHGH",
      "HRHHHHHHHHHHHHCH",

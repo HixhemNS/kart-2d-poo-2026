@@ -99,9 +99,14 @@ class GameModel:  # Modèle principal du jeu (le "M" du MVC) : il contient tout 
         self.circuit = Circuit(grid=grid)  # Crée l'objet Circuit à partir de cette grille
         self.spawn_car()  # Fait apparaître les voitures sur le circuit
 
-    def spawn_car(self) -> None:  # Crée les voitures à leur position de départ
-        self.car1 = Car(1, 1,CAR_NAMES[self.car_choice[0]])  # Nouvelle voiture placée en (1, 1). Vérifie dans car.py s'il s'agit de pixels ou de cases
-        self.car2 = Car(1, 2,CAR_NAMES[self.car_choice[1]])
+    def spawn_car(self) -> None:
+        """Place les deux voitures sur leurs blocs de départ respectifs du circuit."""
+        # Récupère les coordonnées (colonne, ligne) des cases "1" et "2"
+        (col1, row1), (col2, row2) = self.circuit.get_start_positions()
+
+        # Crée chaque voiture sur sa case de départ
+        self.car1 = Car(col1, row1, CAR_NAMES[self.car_choice[0]])
+        self.car2 = Car(col2, row2, CAR_NAMES[self.car_choice[1]])
 
     def is_race_finished(self) -> bool:
         """Renvoie True dès qu'un joueur atteint TOTAL_LAPS tours et enregistre le gagnant."""
