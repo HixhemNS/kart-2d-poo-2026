@@ -29,15 +29,15 @@ CAR_HEIGHT = 50
 # Vitesses en pixels par tick de physique.
 # Ce nom est conservé pour les imports de car.py : il s'agit d'une vitesse max.
 CAR_MAX_ACCELERATION = {
-    "Jaune": 4.1,
-    "Bleu": 3.9,
-    "Rouge": 4.6,
+    "tesla": 4.1,
+    "ford": 3.9,
+    "bugatti": 4.6,
 }
 
 CAR_MAX_REVERSE = {
-    "Jaune": 1.5,
-    "Bleu": 1.4,
-    "Rouge": 1.6,
+    "tesla": 1.5,
+    "ford": 1.4,
+    "bugatti": 1.6,
 }
 
 # Variations de vitesse par tick.
@@ -246,5 +246,5 @@ PAUSE_MENU_PRINCIPAL = 1
 
 # --- Contenu des choix ---
 
-CAR_NAMES = ["Rouge", "Bleu", "Jaune"]
+CAR_NAMES = ["tesla", "ford", "bugatti"]
 CIRCUIT_NAMES = ["circuit 1", "circuit 2", "circuit 3", "circuit 4", "circuit 5"]

@@ -134,17 +134,10 @@ class Car:
                    self.visited_checkpoints.clear()  # Réinitialise pour le tour suivant
    
 
-    def build_sprite(self, type_of_car: str) -> pygame.Surface:  # Crée et renvoie l'image (sprite) de la voiture, dessinée une seule fois puis réutilisée à chaque frame
-        colors = {
-            "Jaune": (255, 255, 0),
-            "Bleu": (0, 120, 255),
-            "Rouge": (255, 0, 0),
-        }
-        color = colors.get(type_of_car, (255, 255, 255))  # Blanc par défaut si nom inconnu
-
-        surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)  # Surface vide de 30x50 px, transparente grâce à SRCALPHA (utile pour les coins arrondis et la rotation)
-        pygame.draw.rect(surf, color, (0, 0, CAR_WIDTH, CAR_HEIGHT), border_radius=5)  # Dessine sur la surface un rectangle de la couleur choisie avec des coins arrondis de 5 px
-        return surf  # Renvoie l'image terminée, que la vue pourra faire tourner et afficher à la position de la voiture
+    def build_sprite(self, type_of_car: str) -> pygame.Surface:
+        surf = pygame.image.load(f"{type_of_car}.png").convert_alpha()
+        surf = pygame.transform.smoothscale(surf, (CAR_WIDTH, CAR_HEIGHT))
+        return surf
 
 
     def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:  # Renvoie l'image de la voiture tournée selon son angle, et le rectangle qui indique où l'afficher
