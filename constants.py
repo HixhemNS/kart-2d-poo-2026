@@ -1,98 +1,137 @@
 # =============================================================================
 # constants.py
-# Regroupe toutes les valeurs fixes du jeu au même endroit.
-# Convention Python (PEP 8) : les constantes s'écrivent en MAJUSCULES.
+# Regroupe les constantes du jeu.
 # =============================================================================
 
 
-# --- Fenêtre et affichage ---
+# --- Grille et affichage ---
 
-WINDOW_WIDTH = 1024   # Largeur de la fenêtre pygame, en pixels (= GRID_COLS * TILE_SIZE)
-WINDOW_HEIGHT = 768   # Hauteur de la fenêtre pygame, en pixels (= GRID_ROWS * TILE_SIZE)
-FPS = 60# Images par seconde : la boucle de jeu s'exécute 60 fois par seconde
+TILE_SIZE = 64
+GRID_COLS = 16
+GRID_ROWS = 12
 
-
-# --- Grille du circuit ---
-
-TILE_SIZE = 64        # Côté d'une case du circuit, en pixels (une case = 64 x 64 px)
-GRID_COLS = 16        # Nombre de colonnes de la grille (16 * 64 = 1024 px de large)
-GRID_ROWS = 12 # Nombre de lignes de la grille (12 * 64 = 768 px de haut)
-
-# Course
-TOTAL_LAPS = 3        # Nombre de tours à effectuer pour gagner la course
-
-# --- Voiture ---
-
-CAR_ACCELERATION = 0.08   # Vitesse ajoutée à chaque frame quand on accélère (px/frame par frame)
-CAR_BRAKE = 0.05            # Vitesse retirée à chaque frame quand on freine
-CAR_REVERSE_ACCEL = 0.08   # poussée en marche arrière
-CAR_MAX_REVERSE ={"Jaune": 4.0,
-                      "Bleu" : 3.9,
-                      "Rouge": 8 }        
-TURN_FULL_SPEED = 2.0       # vitesse à partir de laquelle on tourne "à fond"
-CAR_TURN_SPEED = 3.0        # vitesse de rotation max (degrés/frame)
-CAR_TURN_SPEED = 3          # Variation de l'angle à chaque frame quand on tourne
-AIR_DRAG = 0.00005   # Frottement de l'air (proportionnel à v²), identique partout
-ROLLING_RESISTANCE = 0.02   # Frottement de base des pneus sur la route
-CAR_WIDTH = 30              # Largeur de la voiture, en pixels
-CAR_HEIGHT = 50             # Longueur de la voiture, en pixels (plus long que large : dessinée verticalement)
-CAR_MAX_ACCELERATION={"Jaune": 4.0,
-                      "Bleu" : 3.9,
-                      "Rouge": 8 } 
+WINDOW_WIDTH = 1024
+WINDOW_HEIGHT = 768
+FPS = 60
 
 
-# --- États du jeu ---
+# --- Règles de course ---
 
-class GameState:   # Classe servant uniquement à nommer les différents états du jeu
-    MENU = "menu"  # État : le joueur est dans le menu de navigation
-    CHOIX_CIRCUIT = "choix_circuit"  # Liste des circuits
-    CHOIX_VOITURES = "choix_voitures"  # Choix des voitures des deux joueurs
-    RACING = "racing"     # État : une course est en cours
-    PAUSE = "pause"    # Course suspendue
-    FIN_COURSE = "fin_course" # Course terminée
+TOTAL_LAPS = 3
+NUMBER_OF_PLAYERS = 2
 
 
-# --- Couleurs de l'interface (format RGB : rouge, vert, bleu, chaque valeur de 0 à 255) ---
+# --- Voitures : dimensions et vitesses ---
 
-COLOR_BG = (15, 15, 25)# Couleur de fond : presque noir, légèrement bleuté
-COLOR_TEXT = (240, 240, 240)  # Couleur du texte : presque blanc
-COLOR_ACCENT = (255, 200, 0)  # Couleur de mise en valeur : jaune doré (titres, option sélectionnée)
-COLOR_PANEL = (30, 30, 50)    # Couleur de fond des panneaux (boutons, encadrés)
-COLOR_PANEL_BORDER = (60, 60, 100)   # Couleur de la bordure des panneaux, un peu plus claire que le fond
+CAR_WIDTH = 30
+CAR_HEIGHT = 50
 
-
-CAR_GRIP = 1     # Adhérence des pneus (0 = glisse totale, 1 = aucun dérapage)
-
-TERRAIN_GRIP = {  # Adhérence de chaque terrain (1 = asphalte parfait, plus bas = plus glissant)
-    "route": 1.0,       # Asphalte : adhérence maximale
-    "terre": 0.6,       # Terre : la voiture glisse un peu dans les virages
-    "herbe": 0.45,      # Herbe : glissant et ralentit la voiture
-    "glace": 0.01,      # Glace : très glissant, la voiture dérape facilement
-    "vide": 0.0,        # Vide : aucune adhérence (la voiture tombe ou perd le contrôle)
-    "checkpoint": 1.0,  # Point de passage : même adhérence que la route
-    "arrivee": 1.0,     # Ligne d'arrivée : même adhérence que la route
-    "boost": 1.0,       # Boost : même adhérence que la route
-    "depart_1": 1.0,  # Même adhérence que la route
-    "depart_2": 1.0,  # Même adhérence que la route
+# Vitesses en pixels par tick de physique.
+# Ce nom est conservé pour les imports de car.py : il s'agit d'une vitesse max.
+CAR_MAX_ACCELERATION = {
+    "Jaune": 4.1,
+    "Bleu": 3.9,
+    "Rouge": 4.6,
 }
 
-TERRAIN_FRICTION = {  # Multiplie ROLLING_RESISTANCE (1 = route, plus haut = freine plus)
+CAR_MAX_REVERSE = {
+    "Jaune": 1.5,
+    "Bleu": 1.4,
+    "Rouge": 1.6,
+}
+
+# Variations de vitesse par tick.
+CAR_ACCELERATION = 0.12
+CAR_BRAKE = 0.05          # Importé, mais non utilisé par car.py.
+CAR_REVERSE_ACCEL = 0.15  # Utilisé à la fois pour freiner et reculer.
+
+
+# --- Voitures : direction et résistances ---
+
+TURN_FULL_SPEED = 1.8    # Vitesse à partir de laquelle le braquage est maximal.
+CAR_TURN_SPEED = 3.0     # Degrés par tick à braquage maximal.
+CAR_TURN_SPEED = 3.0     # Deuxième définition conservée à l'identique.
+AIR_DRAG = 0.0015        # Résistance de l'air proportionnelle à la vitesse au carré.
+ROLLING_RESISTANCE = 0.02  # Conservé : car.py utilise directement 0.01.
+
+
+# --- Terrains : traction, roulement et dérapage ---
+
+# Modifie l'efficacité de l'accélération et du freinage.
+# Le vide est absent : car.py s'en sert pour distinguer les cases roulables.
+TERRAIN_TRACTION = {
+    "route": 1.00,
+    "terre": 0.65,
+    "herbe": 0.45,
+    "glace": 0.18,
+    "checkpoint": 1.00,
+    "arrivee": 1.00,
+    "boost": 1.00,
+    "depart_1": 1.0,  # Même  que la route
+    "depart_2": 1.0,  # Même  que la route
+}
+
+# car.py multiplie ces valeurs par 0.01.
+# Une valeur positive ralentit ; une valeur négative augmente la vitesse.
+TERRAIN_FRICTION = {
     "route": 1.0,
-    "terre": 2.5,       # La terre freine un peu
-    "herbe": 5.0,       # L'herbe freine beaucoup
-    "glace": 0.2,       # La glace ne freine presque pas
-    "vide": 0.0,        # Pas de sol, donc pas de frottement (seulement l'air)
+    "terre": 2.2,
+    "herbe": 3.2,
+    "glace": 0.2,
+    "vide": 0.0,
     "checkpoint": 1.0,
     "arrivee": 1.0,
-    "boost": -3000.0,      # Frottement négatif : la case pousse la voiture
+    "boost": -8.0,
     "depart_1": 1.0,  # Même frottement que la route
     "depart_2": 1.0,  # Même frottement que la route
 }
 
-LEGENDE = {"R": "route", "H": "herbe", "T": "terre", "G": "glace", "V": "vide",
-            "B": "boost", "C": "checkpoint", "F": "arrivee",
-            "1": "depart_1",
-            "2": "depart_2"}  # Lettre -> type de case
+# Après le déclenchement du dérapage, la trajectoire se réaligne
+# à un rythme égal à CAR_GRIP * TERRAIN_GRIP[terrain].
+CAR_GRIP = 0.45
+
+TERRAIN_GRIP = {
+    "route": 1.00,
+    "terre": 0.65,
+    "herbe": 0.42,
+    "glace": 0.16,
+    "vide": 0.00,
+    "checkpoint": 1.00,
+    "arrivee": 1.00,
+    "boost": 1.00,
+    "depart_1": 1.0,  # Même adhérence que la route
+    "depart_2": 1.0,  # Même adhérence que la route
+}
+
+# car.py compare ce seuil à abs(écart d'angle en degrés) * abs(vitesse).
+# Plus le seuil est bas, plus le dérapage se déclenche facilement.
+DRIFT_THRESHOLD = {
+    "route": 11.0,
+    "terre": 7.0,
+    "herbe": 4.5,
+    "glace": 1.8,
+    "checkpoint": 11.0,
+    "arrivee": 11.0,
+    "boost": 11.0,
+    "depart_1": 11.0,  # Même  que la route
+    "depart_2": 11.0,  # Même  que la route
+}
+
+
+# --- Légende et circuits ---
+
+LEGENDE = {
+    "R": "route",
+    "H": "herbe",
+    "T": "terre",
+    "G": "glace",
+    "V": "vide",
+    "B": "boost",
+    "C": "checkpoint",
+    "F": "arrivee",
+    "1": "depart_1",
+    "2": "depart_2"   # Lettre -> type de case
+            }
 
 CIRCUITS = [
         [
@@ -172,23 +211,40 @@ CIRCUITS = [
 ]
 
 
+# --- États du jeu ---
+
+class GameState:
+    MENU = "menu"
+    CHOIX_CIRCUIT = "choix_circuit"
+    CHOIX_VOITURES = "choix_voitures"
+    RACING = "racing"
+    PAUSE = "pause"
+    FIN_COURSE = "fin_course"
+
+
+# --- Couleurs de l'interface (RGB) ---
+
+COLOR_BG = (15, 15, 25)
+COLOR_TEXT = (240, 240, 240)
+COLOR_ACCENT = (255, 200, 0)
+COLOR_PANEL = (30, 30, 50)
+COLOR_PANEL_BORDER = (60, 60, 100)
+
+
 # --- Options des menus ---
+
 MENU_OPTIONS = ["JOUER", "CHOISIR LE CIRCUIT", "CHOISIR LES VOITURES", "QUITTER"]
-MENU_JOUER = 0           # Index de l'option JOUER
-MENU_CHOISIR_CIRCUIT = 1 # Index de l'option CHOISIR LE CIRCUIT
-MENU_CHOISIR_VOITURES = 2       # Index de l'option CHOISIR LES VOITURES
-MENU_QUITTER = 3  # Index de l'option QUITTER
+MENU_JOUER = 0
+MENU_CHOISIR_CIRCUIT = 1
+MENU_CHOISIR_VOITURES = 2
+MENU_QUITTER = 3
 
 PAUSE_OPTIONS = ["Continuer", "Menu principal"]
-PAUSE_CONTINUER = 0      # Index de l'option Continuer
-PAUSE_MENU_PRINCIPAL = 1        # Index de l'option Menu principal
+PAUSE_CONTINUER = 0
+PAUSE_MENU_PRINCIPAL = 1
 
 
 # --- Contenu des choix ---
-NUMBER_OF_PLAYERS = 2
+
 CAR_NAMES = ["Rouge", "Bleu", "Jaune"]
 CIRCUIT_NAMES = ["circuit 1", "circuit 2", "circuit 3", "circuit 4", "circuit 5"]
-
-##if friction >= 0 and abs(self.speed) <= friction:# il peut etre négatif dans le cas des boosts 
-        #    self.speed = 0.0                                    # La voiture s'arrête net, sans osciller
-        #else:

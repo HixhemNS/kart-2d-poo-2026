@@ -85,31 +85,29 @@ class GameController:  # Le contrôleur (C) du MVC : il fait tourner le jeu, lit
             p12_input = self.input_handler.get_inputs()  # Lit les touches actuellement enfoncées
             car1 = self.model.car1  # Récupère la voiture du joueur 1
             car2 = self.model.car2  # Récupère la voiture du joueur 2
-            self.apply_input(car1, car2, p12_input)  # Applique les actions des joueurs aux voitures
             le_circuit = self.model.circuit
             la_case1 = le_circuit.get_tile_at_pixel(px=car1.x, py=car1.y)
             la_case2 = le_circuit.get_tile_at_pixel(px=car2.x, py=car2.y)
-            # Détermine le type de terrain : une case None (hors carte) équivaut à du vide
             terrain1 = la_case1.type if la_case1 is not None else "vide"
-            terrain2 = la_case2.type if la_case2 is not None else "vide" 
-            # Met à jour le déplacement et la progression des voitures 
-            self.model.update(terrain1, terrain2)
+            terrain2 = la_case2.type if la_case2 is not None else "vide"
+            self.apply_input(car1, car2, p12_input,terrain1,terrain2)  # Applique les actions des joueurs aux voitures
+            self.model.update(la_case1.type if la_case1 is not None else "routte", la_case2.type if la_case2 is not None else "routte")  # Fait avancer les voitures selon le terrain
         self.state_machine.check_automatic()  # Vérifie les transitions automatiques de l'automate (ex. fin de course)
 
 
-    def apply_input(self, car1, car2, player_input) -> None:  # Traduit les actions demandées par le joueur en appels de méthodes sur sa voiture
+    def apply_input(self, car1, car2, player_input,t1,t2) -> None:  # Traduit les actions demandées par le joueur en appels de méthodes sur sa voiture
         if player_input['accelerate_1']:  # Si la touche pour avancer est enfoncée…
-            car1.accelerate()  # …la voiture accélère vers l'avant
+            car1.accelerate(t1)  # …la voiture accélère vers l'avant
         if player_input['brake_1']:  # Si la touche pour reculer est enfoncée…
-            car1.brake()  # …la voiture freine, puis recule une fois arrêtée
+            car1.brake(t1)  # …la voiture freine, puis recule une fois arrêtée
         if player_input['turn_left_1']:  # Si la touche pour tourner à gauche est enfoncée…
             car1.turn_left()  # …la voiture tourne à gauche
         if player_input['turn_right_1']:  # Si la touche pour tourner à droite est enfoncée…
             car1.turn_right()  # …la voiture tourne à droite
         if player_input['accelerate_2']:
-            car2.accelerate()
+            car2.accelerate(t2)
         if player_input['brake_2']:
-            car2.brake()
+            car2.brake(t2)
         if player_input['turn_left_2']:
             car2.turn_left()
         if player_input['turn_right_2']:

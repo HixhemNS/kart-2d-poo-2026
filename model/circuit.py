@@ -11,6 +11,7 @@ class Circuit:
         self.cols = len(grid[0]) if grid else 0  # Nombre de colonnes = longueur de la première ligne (0 si la grille est vide, pour éviter une erreur avec grid[0])
         self.total_checkpoints = self._init_checkpoints() # Nombre total de checkpoints dans le circuit
 
+        
     def get_start_positions(self) -> tuple[tuple[int, int], tuple[int, int]]:
         """Recherche les coordonnées (colonne, ligne) des blocs de départ des deux joueurs.
 
@@ -31,7 +32,6 @@ class Circuit:
                     pos2 = (col, row)
 
         return pos1, pos2
-
     def _init_checkpoints(self) -> int:
             """Numérote les checkpoints dans l'ordre du circuit depuis la ligne d'arrivée."""
             # 1. Cherche la position (colonne, ligne) de la ligne d'arrivée

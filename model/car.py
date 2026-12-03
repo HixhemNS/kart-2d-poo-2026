@@ -4,6 +4,7 @@ import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE , CAR_BRAKE , CAR_TURN_SPEED,CAR_GRIP , TERRAIN_GRIP,
     TERRAIN_FRICTION ,CAR_REVERSE_ACCEL,CAR_MAX_REVERSE,TURN_FULL_SPEED,AIR_DRAG,CAR_MAX_ACCELERATION
+    , TERRAIN_TRACTION , DRIFT_THRESHOLD
 )
 from model.road_tile import RoadTile
 
@@ -19,22 +20,26 @@ class Car:
         self.visited_checkpoints: set[int] = set() # Ensemble des identifiants de checkpoints déjà franchis par la voiture
         self.sprite = self.build_sprite(type_of_car)
         self.type:str = type_of_car
-
         # Position de repli initiale : le point de départ (en cas de sortie de piste ou franchissement du vide, la voiture revient ici)
         self.last_checkpoint_x = self.x
         self.last_checkpoint_y = self.y
-        self.last_checkpoint_angle = self.angle
+        self.last_checkpoint_angle = self.angle        
 
     def _steer_factor(self) -> float:
         """0 à l'arrêt, 1 à vitesse normale, négatif en marche arrière."""
         return max(-1.0, min(1.0, self.speed / TURN_FULL_SPEED))
 
-    def accelerate(self) -> None:
-        """Le moteur pousse vers l'avant."""
-        self.speed = min(self.speed + CAR_ACCELERATION , CAR_MAX_ACCELERATION[self.type] )
+    def accelerate(self,t) -> None:
+        """Le moteur pousse vers l'avant, plus ou moins selon la traction."""
+        traction = TERRAIN_TRACTION.get(t, 1.0)
+        self.speed = min(self.speed + CAR_ACCELERATION * traction,
+                         CAR_MAX_ACCELERATION[self.type])
 
-    def brake(self) -> None:
-        self.speed = max(-CAR_MAX_REVERSE[self.type], self.speed - CAR_REVERSE_ACCEL)
+    def brake(self,t) -> None:
+        """Frein ou marche arrière, eux aussi limités par la traction."""
+        traction = TERRAIN_TRACTION.get(t, 1.0)
+        self.speed = max(-CAR_MAX_REVERSE[self.type],
+                         self.speed - CAR_REVERSE_ACCEL * traction)
 
     def turn_left(self) -> None:
         self.angle -= CAR_TURN_SPEED * self._steer_factor()
@@ -43,32 +48,48 @@ class Car:
         self.angle += CAR_TURN_SPEED * self._steer_factor() 
 
     def update_position(self, type_de_case) -> None:
-        if type_de_case in { "route" , "terre" , "herbe" , "glace" , "checkpoint" , "arrivee" , "boost"}:
-            """Applique les frottements, le dérapage, puis déplace la voiture."""
+        """Applique les frottements, le dérapage avec seuil, puis déplace la voiture."""
+        if type_de_case in TERRAIN_TRACTION:
+            # Mémorise le terrain, utilisé par accelerate() et brake() pour la traction
+            self.terrain = type_de_case
+
             terrain_grip = TERRAIN_GRIP[type_de_case]
-            friction = 0.01*TERRAIN_FRICTION[type_de_case]
+            friction = 0.01 * TERRAIN_FRICTION[type_de_case]
 
             # 1) Frottement de l'air : opposé au mouvement, proportionnel à v²
-            self.speed -=  (AIR_DRAG * self.speed * abs(self.speed))
+            self.speed -= AIR_DRAG * self.speed * abs(self.speed)
 
             # 2) Frottement du sol, qui dépend du terrain
-            
-            if friction >= 0 and abs(self.speed) <= friction:
+            if abs(self.speed) <= friction:
                 self.speed = 0.0
             else:
                 self.speed -= friction * (1 if self.speed > 0 else -1)
 
-            #  Plafond avant et arrière
-            self.speed = max(-CAR_MAX_REVERSE[self.type], min(CAR_MAX_ACCELERATION[self.type], self.speed))#  Plafond avant et arrière
+            # Plafond avant et arrière
+            self.speed = max(-CAR_MAX_REVERSE[self.type],
+                             min(CAR_MAX_ACCELERATION[self.type], self.speed))
 
-            # 3) Dérapage : la direction du mouvement rattrape celle du nez
-            diff = (self.angle - self.move_angle + 180) % 360 - 180  # Plus court chemin entre les deux angles
-            self.move_angle += diff * CAR_GRIP * terrain_grip
+            # 3) Dérapage avec seuil de déclenchement
+            # Plus court chemin entre l'angle du nez et la direction du mouvement
+            diff = (self.angle - self.move_angle + 180) % 360 - 180
+            lateral_force = abs(diff) * abs(self.speed)
+
+            if lateral_force < DRIFT_THRESHOLD[type_de_case]:
+                # Sous le seuil : les pneus accrochent, la voiture suit son nez
+                self.move_angle = self.angle
+            else:
+                # Au-dessus : la voiture glisse et rattrape lentement sa direction,
+                # d'autant plus lentement que le terrain est glissant
+                self.move_angle += diff * CAR_GRIP * terrain_grip
+
+            # Garde move_angle entre 0 et 360 pour éviter qu'il grandisse sans fin
+            self.move_angle %= 360
 
             # 4) Déplacement
             rad = math.radians(self.move_angle)
             self.x += self.speed * math.sin(rad)
             self.y -= self.speed * math.cos(rad)
+
         else:
             # Téléporte la voiture au dernier point de passage validé avec une vitesse nulle
             self.x = self.last_checkpoint_x
@@ -76,6 +97,7 @@ class Car:
             self.angle = self.last_checkpoint_angle
             self.move_angle = self.last_checkpoint_angle
             self.speed = 0.0
+
             
     
 

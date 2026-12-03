@@ -115,7 +115,6 @@ class RoadTile:
                     x = s // 2 - square + c * square # Calcul de la position x de la case du damier (2 cases sur toute la largeur de la case)
                     y = r * square # Calcul de la position y de la case du damier (4 cases sur toute la hauteur de la case)
                     pygame.draw.rect(surface, color, (x, y, square, square)) # Dessine une case du damier à la position (x, y) avec la couleur choisie
-
         elif self.type in ("depart_1", "depart_2"):  # ---- BLOCS DE DÉPART ----
             # Dessine l'asphalte de base
             self._draw_asphalt(surface, s, rng)
@@ -127,7 +126,6 @@ class RoadTile:
             font = pygame.font.SysFont("Arial", s // 2, bold=True)
             label = font.render(numero, True, (255, 255, 255))
             surface.blit(label, label.get_rect(center=(s // 2, s // 2)))
-
         # ---- VIDE ---- : on ne dessine rien, la case reste transparente (on voit le fond de la fenêtre)
 
         self.sprite = surface  # Enregistre l'image dans le cache pour les prochains appels
