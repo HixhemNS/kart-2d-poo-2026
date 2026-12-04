@@ -1,38 +1,55 @@
-import pygame  # Bibliothèque utilisée ici pour lire l'état du clavier
+"""Lecture continue du clavier pour piloter les deux voitures."""
+
+import pygame
 
 
+# Association entre chaque touche et l'action de conduite correspondante
 MAPPING = {
-    # Voiture 2 : flèches
-    pygame.K_UP:     "accelerate_2",  # Flèche du haut : avancer / accélérer
-    pygame.K_DOWN:   "brake_2",       # Flèche du bas : reculer / freiner
-    pygame.K_LEFT:   "turn_left_2",   # Flèche de gauche : tourner à gauche
-    pygame.K_RIGHT:  "turn_right_2",  # Flèche de droite : tourner à droite
-
-    # Voiture 1 : ZQSD (AZERTY) ou WASD (QWERTY)
-    pygame.K_z:      "accelerate_1",  # Z : avancer / accélérer
-    pygame.K_w:      "accelerate_1",  # W : avancer / accélérer (clavier QWERTY)
-    pygame.K_s:      "brake_1",       # S : reculer / freiner
-    pygame.K_q:      "turn_left_1",   # Q : tourner à gauche
-    pygame.K_a:      "turn_left_1",   # A : tourner à gauche (clavier QWERTY)
-    pygame.K_d:      "turn_right_1",  # D : tourner à droite
+    # Joueur 2 : flèches
+    pygame.K_UP: "accelerate_2",
+    pygame.K_DOWN: "brake_2",
+    pygame.K_LEFT: "turn_left_2",
+    pygame.K_RIGHT: "turn_right_2",
+    # Joueur 1 : ZQSD (AZERTY) ou WASD (QWERTY)
+    pygame.K_z: "accelerate_1",
+    pygame.K_w: "accelerate_1",
+    pygame.K_s: "brake_1",
+    pygame.K_q: "turn_left_1",
+    pygame.K_a: "turn_left_1",
+    pygame.K_d: "turn_right_1",
 }
 
 
-
-
 class InputHandler:
-    """Lit l'état continu des touches du clavier pour piloter les voitures."""
+    """Traduit l'état du clavier en actions de conduite.
 
-    def __init__(self):  # Constructeur
-        self.mapping = MAPPING  # Garde le dictionnaire des touches dans un attribut, ce qui permettrait plus tard d'avoir des touches différentes selon le joueur
+    Contrairement aux événements KEYDOWN, qui ne se produisent qu'une fois
+    par appui, cette classe lit les touches maintenues enfoncées à chaque
+    frame, ce qui permet d'accélérer ou de tourner en continu.
 
-    def get_inputs(self) -> dict:
-        """Renvoie un dictionnaire indiquant quelles actions de conduite sont actives."""
-        keys = pygame.key.get_pressed()  # Récupère l'état de TOUTES les touches du clavier : keys[touche] vaut True si la touche est enfoncée en ce moment
-        p = {action: False for action in self.mapping.values()}  # Crée un dictionnaire où chaque action vaut False au départ (rien n'est demandé), ici {"accelerate": False}
+    Attributes:
+        mapping: Dictionnaire qui associe chaque touche à une action.
+    """
 
-        for key, action in self.mapping.items():  # Parcourt chaque couple (touche, action) du dictionnaire
-            if keys[key]:  # Si cette touche est enfoncée…
-                p[action] = True  # …on marque l'action correspondante comme demandée
+    def __init__(self) -> None:
+        """Initialise le gestionnaire avec l'association des touches par défaut."""
+        self.mapping = MAPPING
 
-        return p  # Renvoie le résultat, par exemple {"accelerate": True} si la flèche du haut est enfoncée
+    def get_inputs(self) -> dict[str, bool]:
+        """Indique quelles actions de conduite sont demandées à cette frame.
+
+        Une action est active si au moins une des touches qui lui sont
+        associées est enfoncée.
+
+        Returns:
+            Un dictionnaire {action: bool}, par exemple
+            {"accelerate_1": True, "brake_1": False, ...}.
+        """
+        keys = pygame.key.get_pressed()
+        actions = {action: False for action in self.mapping.values()}
+
+        for key, action in self.mapping.items():
+            if keys[key]:
+                actions[action] = True
+
+        return actions

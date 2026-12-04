@@ -1,0 +1,1 @@
+pygame>=2.5  # sys et math ne sont pas à installer : ils sont déjà inclus avec Python

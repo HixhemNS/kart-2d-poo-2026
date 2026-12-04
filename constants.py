@@ -1,4 +1,4 @@
-"""Regroupe les constantes du jeu."""
+"""Constantes du jeu : affichage, physique des voitures, terrains, circuits et menus."""
 
 # --- Grille et affichage ---
 
@@ -22,41 +22,42 @@ NUMBER_OF_PLAYERS = 2
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
 
-# Vitesses en pixels par tick de physique.
-# Ce nom est conservé pour les imports de car.py : il s'agit d'une vitesse max.
+# Vitesse maximale en marche avant de chaque voiture, en pixels par frame
 CAR_MAX_ACCELERATION = {
-    "tesla": 4.1,
-    "ford": 3.9,
-    "bugatti": 4.6,
+    "tesla": 5,
+    "ford": 3,
+    "bugatti": 8,
 }
 
+# Vitesse maximale en marche arrière de chaque voiture, en pixels par frame
 CAR_MAX_REVERSE = {
     "tesla": 1.5,
     "ford": 1.4,
     "bugatti": 1.6,
 }
 
-# Variations de vitesse par tick.
+# Gain de vitesse par frame quand on accélère
 CAR_ACCELERATION = 0.12
-CAR_BRAKE = 0.05          # Décélération lors du freinage en marche avant.
-CAR_REVERSE_ACCEL = 0.15  # Utilisé à la fois pour freiner et reculer.
+# Perte de vitesse par frame quand on freine ou recule
+CAR_REVERSE_ACCEL = 0.15
 
-# Bonus liés aux cases de boost.
-BOOST_ACCEL = 0.08        # Poussée ajoutée sur une case boost.
-BOOST_MAX_BONUS = 1.5     # Dépassement autorisé de la vitesse maximale.
 
 # --- Voitures : direction et résistances ---
 
-TURN_FULL_SPEED = 1.8    # Vitesse à partir de laquelle le braquage est maximal.
-CAR_TURN_SPEED = 3.0     # Degrés par tick à braquage maximal.
-AIR_DRAG = 0.0015        # Résistance de l'air proportionnelle à la vitesse au carré.
-ROLLING_RESISTANCE = 0.02  # Conservé : car.py utilise directement 0.01.
-DRIFT_FRICTION_MULT = 2.5  # Multiplicateur de frottement quand la voiture dérape.
+# Vitesse à partir de laquelle le braquage est maximal
+TURN_FULL_SPEED = 1.8
+# Rotation en degrés par frame à braquage maximal
+CAR_TURN_SPEED = 3.0
+# Coefficient du frottement de l'air (proportionnel à la vitesse au carré)
+AIR_DRAG = 0.0015
+# Multiplicateur du frottement du sol pendant un dérapage
+DRIFT_FRICTION_MULT = 2.5
 
-# --- Terrains : traction, roulement et dérapage ---
 
-# Modifie l'efficacité de l'accélération et du freinage.
-# Le vide est absent : car.py s'en sert pour distinguer les cases roulables.
+# --- Terrains : traction, frottement et dérapage ---
+
+# Efficacité de l'accélération et du freinage sur chaque terrain.
+# Le vide est absent : une case absente de ce dictionnaire n'est pas roulable.
 TERRAIN_TRACTION = {
     "route": 1.00,
     "terre": 0.65,
@@ -65,12 +66,12 @@ TERRAIN_TRACTION = {
     "checkpoint": 1.00,
     "arrivee": 1.00,
     "boost": 1.00,
-    "depart_1": 1.0,  # Même  que la route
-    "depart_2": 1.0,  # Même  que la route
+    "depart_1": 1.0,
+    "depart_2": 1.0,
 }
 
-# car.py multiplie ces valeurs par 0.01.
-# Une valeur positive ralentit ; une valeur négative augmente la vitesse.
+# Frottement du sol, multiplié par 0.01 dans car.py.
+# Une valeur positive ralentit la voiture, une valeur négative l'accélère.
 TERRAIN_FRICTION = {
     "route": 1.0,
     "terre": 2.2,
@@ -80,11 +81,11 @@ TERRAIN_FRICTION = {
     "checkpoint": 1.0,
     "arrivee": 1.0,
     "boost": -8.0,
-    "depart_1": 1.0,  # Même frottement que la route
-    "depart_2": 1.0,  # Même frottement que la route
+    "depart_1": 1.0,
+    "depart_2": 1.0,
 }
 
-# Après le déclenchement du dérapage, la trajectoire se réaligne
+# Pendant un dérapage, la trajectoire se réaligne sur l'orientation
 # à un rythme égal à CAR_GRIP * TERRAIN_GRIP[terrain].
 CAR_GRIP = 0.45
 
@@ -97,12 +98,13 @@ TERRAIN_GRIP = {
     "checkpoint": 1.00,
     "arrivee": 1.00,
     "boost": 1.00,
-    "depart_1": 1.0,  # Même adhérence que la route
-    "depart_2": 1.0,  # Même adhérence que la route
+    "depart_1": 1.0,
+    "depart_2": 1.0,
 }
 
-# car.py compare ce seuil à abs(écart d'angle en degrés) * abs(vitesse).
-# Plus le seuil est bas, plus le dérapage se déclenche facilement.
+# Seuil de déclenchement du dérapage, comparé à
+# abs(écart d'angle en degrés) * abs(vitesse).
+# Plus le seuil est bas, plus la voiture dérape facilement.
 DRIFT_THRESHOLD = {
     "route": 11.0,
     "terre": 7.0,
@@ -111,13 +113,14 @@ DRIFT_THRESHOLD = {
     "checkpoint": 11.0,
     "arrivee": 11.0,
     "boost": 11.0,
-    "depart_1": 11.0,  # Même  que la route
-    "depart_2": 11.0,  # Même  que la route
+    "depart_1": 11.0,
+    "depart_2": 11.0,
 }
 
 
 # --- Légende et circuits ---
 
+# Correspondance entre une lettre de la carte et un type de case
 LEGENDE = {
     "R": "route",
     "H": "herbe",
@@ -128,9 +131,10 @@ LEGENDE = {
     "C": "checkpoint",
     "F": "arrivee",
     "1": "depart_1",
-    "2": "depart_2"   # Lettre -> type de case
-            }
+    "2": "depart_2",
+}
 
+# Cartes des circuits : chaque chaîne est une ligne de la grille
 CIRCUITS = [
     [
         "HHHHHHHHHHHHHHHH",
@@ -150,8 +154,8 @@ CIRCUITS = [
         "HHHHHHHHHHHHHHHH",
         "HHHHHHHHHHHHHHHH",
         "H12RFRRBBBRRRHHH",
-        "HHHRHHHHHHHHRRHH",
-        "HHRHHHHHHHHHHRHH",
+        "HHVRHHHHHHHHRRHH",
+        "HHRVHHHHHHHHHRHH",
         "HHCHHVVVVVVHHCHH",
         "HHGHHVVVVVVHHGHH",
         "HHRHHHHHHHHHHRHH",
@@ -177,7 +181,7 @@ CIRCUITS = [
     [
         "VVVVVVVVVVVVVVVV",
         "V12FRRRVVVVVVVVV",
-        "VVVVVVRVVVVVVVVV",
+        "VRVVVVRVVVVVVVVV",
         "VRVVVVRRBBBRRRVV",
         "VCVVVVVVVVVVVRVV",
         "VRVVVVVVVVVVVRVV",
@@ -208,6 +212,8 @@ CIRCUITS = [
 # --- États du jeu ---
 
 class GameState:
+    """Noms des états de l'automate, un par écran du jeu."""
+
     MENU = "menu"
     CHOIX_CIRCUIT = "choix_circuit"
     CHOIX_VOITURES = "choix_voitures"

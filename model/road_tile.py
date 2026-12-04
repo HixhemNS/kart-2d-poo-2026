@@ -1,88 +1,172 @@
-import pygame  # Bibliothèque graphique utilisée pour créer et dessiner les images (Surface, draw…)
-from constants import TILE_SIZE  # Taille d'une case en pixels (64), définie dans constants.py
-
+"""Modèle d'une case du circuit et génération de son image."""
 
 import random
 
+import pygame
+
+from constants import TILE_SIZE
+
 
 class RoadTile:
-    """Représente une case du circuit (une seule case de la grille)."""
+    """Représente une case de la grille du circuit.
 
-    def __init__(self, col: int, row: int, type: str):  # Constructeur : crée une case à la position (colonne, ligne) de la grille
-        self.col = col  # Numéro de colonne de la case dans la grille (0 à 15)
-        self.row = row  # Numéro de ligne de la case dans la grille (0 à 11)
-        self.type = type  # Type de la case : "route", "herbe", "terre", "glace" ou "vide"
-        self.checkpoint_id: int | None = None  # Numéro du checkpoint si la case est un checkpoint, sinon None
-        self.sprite: pygame.Surface | None = None  # Image de la case, gardée en mémoire (cache). None au départ, car elle n'est créée qu'au premier affichage
+    Attributes:
+        col: Numéro de colonne de la case dans la grille.
+        row: Numéro de ligne de la case dans la grille.
+        type: Type de la case (« route », « herbe », « terre », « glace »,
+            « vide », « boost », « checkpoint », « arrivee », « depart_1 »
+            ou « depart_2 »).
+        checkpoint_id: Numéro du point de passage si la case en est un,
+            sinon None.
+        sprite: Image de la case gardée en cache, ou None tant qu'elle
+            n'a pas été dessinée.
+    """
 
-    def _draw_asphalt(self, surface: pygame.Surface, s: int, rng: random.Random) -> None:
-        """Dessine l'asphalte de base sur la surface donnée, avec un peu de grain et éventuellement une fissure."""
-        surface.fill((62, 63, 70))  # Gris foncé de base
-        for _ in range(s * s // 4):  # Petits grains de gravier clairs et foncés
+    def __init__(self, col: int, row: int, type: str) -> None:
+        """Initialise une case à une position donnée de la grille.
+
+        Args:
+            col: Numéro de colonne.
+            row: Numéro de ligne.
+            type: Type de la case.
+        """
+        self.col = col
+        self.row = row
+        self.type = type
+        self.checkpoint_id: int | None = None
+        self.sprite: pygame.Surface | None = None
+
+    def _draw_asphalt(
+        self, surface: pygame.Surface, s: int, rng: random.Random
+    ) -> None:
+        """Dessine un fond d'asphalte granuleux, parfois avec une fissure.
+
+        Args:
+            surface: Surface sur laquelle dessiner.
+            s: Taille de la case en pixels.
+            rng: Générateur aléatoire propre à la case.
+        """
+        surface.fill((62, 63, 70))
+        # Grain du gravier
+        for _ in range(s * s // 4):
             g = rng.randint(-18, 18)
-            surface.set_at((rng.randrange(s), rng.randrange(s)), (62 + g, 63 + g, 70 + g))
-        if rng.random() < 0.4:  # Une fissure sur environ 40 % des cases
+            surface.set_at(
+                (rng.randrange(s), rng.randrange(s)),
+                (62 + g, 63 + g, 70 + g),
+            )
+        # Fissure en zigzag sur environ 40 % des cases
+        if rng.random() < 0.4:
             x, y = rng.randrange(s), rng.randrange(s)
-            for _ in range(5):  # La fissure est une suite de petits segments en zigzag
+            for _ in range(5):
                 nx, ny = x + rng.randint(-6, 6), y + rng.randint(-6, 6)
                 pygame.draw.line(surface, (42, 42, 48), (x, y), (nx, ny), 1)
                 x, y = nx, ny
 
-    def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:  # Renvoie l'image de la case à la taille demandée (64 px par défaut)
-        if self.sprite and self.sprite.get_width() == tile_size:  # Si l'image existe déjà ET a la bonne taille, on la réutilise sans la redessiner
-            return self.sprite  # Renvoie directement l'image déjà en cache
+    def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
+        """Renvoie l'image de la case, en la dessinant si nécessaire.
 
-        s = tile_size  # Raccourci pour la taille de la case
-        rng = random.Random(self.col * 1000 + self.row)  # Hasard "fixe" propre à chaque case : chaque case garde le même dessin, mais elles sont toutes un peu différentes
-        surface = pygame.Surface((s, s), pygame.SRCALPHA)  # Image carrée qui accepte la transparence (utile pour la case "vide")
+        L'image est gardée en cache et n'est redessinée que si la taille
+        demandée change. Le générateur aléatoire dépend de la position de
+        la case : chaque case garde toujours le même dessin, mais deux
+        cases du même type ne sont pas identiques.
 
-        if self.type == "route":  # ---- ASPHALTE ----
-            self._draw_asphalt(surface, s, rng)  # Dessine l'asphalte de base
+        Args:
+            tile_size: Taille de la case en pixels.
 
-        elif self.type == "herbe":  # ---- HERBE ----
-            surface.fill((58, 125, 48))  # Vert de base
-            for _ in range(s * s // 3):  # Variations de teinte pour éviter un aplat uniforme
+        Returns:
+            L'image de la case. Une case « vide » reste transparente.
+        """
+        if self.sprite and self.sprite.get_width() == tile_size:
+            return self.sprite
+
+        s = tile_size
+        rng = random.Random(self.col * 1000 + self.row)
+        # Surface transparente par défaut, utile pour la case « vide »
+        surface = pygame.Surface((s, s), pygame.SRCALPHA)
+
+        if self.type == "route":
+            self._draw_asphalt(surface, s, rng)
+
+        elif self.type == "herbe":
+            surface.fill((58, 125, 48))
+            # Variations de teinte
+            for _ in range(s * s // 3):
                 g = rng.randint(-15, 15)
-                surface.set_at((rng.randrange(s), rng.randrange(s)), (58 + g, 125 + g, 48 + g // 2))
-            for _ in range(s * 2):  # Brins d'herbe (petits traits verticaux de plusieurs verts)
+                surface.set_at(
+                    (rng.randrange(s), rng.randrange(s)),
+                    (58 + g, 125 + g, 48 + g // 2),
+                )
+            # Brins d'herbe
+            for _ in range(s * 2):
                 x, y = rng.randrange(s), rng.randrange(s)
-                couleur = rng.choice([(78, 160, 60), (45, 105, 38), (95, 178, 72)])
-                pygame.draw.line(surface, couleur, (x, y), (x + rng.randint(-2, 2), y - rng.randint(3, 6)))
-            for _ in range(rng.randint(0, 2)):  # Quelques petites fleurs jaunes ou blanches
-                pygame.draw.circle(surface, rng.choice([(240, 225, 90), (250, 250, 250)]), (rng.randrange(s), rng.randrange(s)), 1)
+                couleur = rng.choice(
+                    [(78, 160, 60), (45, 105, 38), (95, 178, 72)]
+                )
+                pygame.draw.line(
+                    surface,
+                    couleur,
+                    (x, y),
+                    (x + rng.randint(-2, 2), y - rng.randint(3, 6)),
+                )
+            # Quelques fleurs
+            for _ in range(rng.randint(0, 2)):
+                pygame.draw.circle(
+                    surface,
+                    rng.choice([(240, 225, 90), (250, 250, 250)]),
+                    (rng.randrange(s), rng.randrange(s)),
+                    1,
+                )
 
-        elif self.type == "terre":  # ---- TERRE ----
-            surface.fill((122, 86, 54))  # Marron de base
-            for _ in range(s * s // 3):  # Grain de la terre
+        elif self.type == "terre":
+            surface.fill((122, 86, 54))
+            # Grain de la terre
+            for _ in range(s * s // 3):
                 g = rng.randint(-20, 20)
-                surface.set_at((rng.randrange(s), rng.randrange(s)), (122 + g, 86 + g, 54 + g))
-            for _ in range(s // 6):  # Petits cailloux avec une ombre, pour donner du relief
-                x, y, r = rng.randrange(s), rng.randrange(s), rng.randint(1, 3)
-                pygame.draw.circle(surface, (90, 64, 42), (x + 1, y + 1), r)  # Ombre (décalée en bas à droite)
-                pygame.draw.circle(surface, (155, 135, 110), (x, y), r)  # Caillou
+                surface.set_at(
+                    (rng.randrange(s), rng.randrange(s)),
+                    (122 + g, 86 + g, 54 + g),
+                )
+            # Cailloux avec une ombre décalée en bas à droite
+            for _ in range(s // 6):
+                x, y = rng.randrange(s), rng.randrange(s)
+                r = rng.randint(1, 3)
+                pygame.draw.circle(surface, (90, 64, 42), (x + 1, y + 1), r)
+                pygame.draw.circle(surface, (155, 135, 110), (x, y), r)
 
-        elif self.type == "glace":  # ---- GLACE ----
-            surface.fill((185, 220, 240))  # Bleu très clair de base
-            for _ in range(s * s // 5):  # Légères variations de bleu
+        elif self.type == "glace":
+            surface.fill((185, 220, 240))
+            # Variations de bleu
+            for _ in range(s * s // 5):
                 g = rng.randint(-12, 12)
-                surface.set_at((rng.randrange(s), rng.randrange(s)), (185 + g, 220 + g, 240 + g // 2))
-            reflets = pygame.Surface((s, s), pygame.SRCALPHA)  # Calque transparent pour les reflets
-            for _ in range(3):  # Reflets diagonaux semi-transparents (effet brillant)
+                surface.set_at(
+                    (rng.randrange(s), rng.randrange(s)),
+                    (185 + g, 220 + g, 240 + g // 2),
+                )
+            # Reflets diagonaux semi-transparents, dessinés sur un calque
+            reflets = pygame.Surface((s, s), pygame.SRCALPHA)
+            for _ in range(3):
                 x = rng.randrange(-s, s)
-                pygame.draw.line(reflets, (255, 255, 255, 70), (x, s), (x + s, 0), rng.randint(2, 6))
-            surface.blit(reflets, (0, 0))  # Colle les reflets sur la glace
-            for _ in range(2):  # Fines fissures blanches dans la glace
+                pygame.draw.line(
+                    reflets,
+                    (255, 255, 255, 70),
+                    (x, s),
+                    (x + s, 0),
+                    rng.randint(2, 6),
+                )
+            surface.blit(reflets, (0, 0))
+            # Fines fissures blanches
+            for _ in range(2):
                 x, y = rng.randrange(s), rng.randrange(s)
                 for _ in range(4):
                     nx, ny = x + rng.randint(-8, 8), y + rng.randint(-8, 8)
-                    pygame.draw.line(surface, (240, 250, 255), (x, y), (nx, ny), 1)
+                    pygame.draw.line(
+                        surface, (240, 250, 255), (x, y), (nx, ny), 1
+                    )
                     x, y = nx, ny
 
-        elif self.type == "boost":  # ---- BOOST ----
-            # Dessine l'asphalte comme fond de la case
+        elif self.type == "boost":
             self._draw_asphalt(surface, s, rng)
-
-            # Calcule les 4 sommets (haut, droite, bas, gauche) d'un losange centré
+            # Losange orange centré, avec un contour jaune clair
             centre = s // 2
             demi = s // 4
             losange = [
@@ -91,44 +175,46 @@ class RoadTile:
                 (centre, centre + demi),
                 (centre - demi, centre),
             ]
-            # Trace un losange orange plein avec un contour jaune clair
             pygame.draw.polygon(surface, (255, 140, 0), losange)
             pygame.draw.polygon(surface, (255, 210, 80), losange, 3)
 
-        elif self.type == "checkpoint": # ---- CHECKPOINT ----
-            surface.fill((45, 130, 215))  # Remplit toute la case avec un fond bleu vif
-            for _ in range(s * s // 4):  # Ajoute un léger grain pour garder le style texturé du jeu
+        elif self.type == "checkpoint":
+            surface.fill((45, 130, 215))
+            for _ in range(s * s // 4):
                 g = rng.randint(-15, 15)
-                surface.set_at((rng.randrange(s), rng.randrange(s)), (45 + g, 130 + g, 215 + g))
-            # Dessine une bordure jaune doré tout autour de la case
+                surface.set_at(
+                    (rng.randrange(s), rng.randrange(s)),
+                    (45 + g, 130 + g, 215 + g),
+                )
+            # Bordure dorée et lettre « C » au centre
             pygame.draw.rect(surface, (255, 215, 0), (0, 0, s, s), 4)
-            # Dessine la lettre "C" en blanc au centre de la case
             font = pygame.font.SysFont("Arial", s // 2, bold=True)
             label = font.render("C", True, (255, 255, 255))
             surface.blit(label, label.get_rect(center=(s // 2, s // 2)))
-            
-        elif self.type == "arrivee": # --- LIGNE D'ARRIVÉE ----
-            self._draw_asphalt(surface, s, rng) # Dessine l'asphalte de base
-            square = s // 4 # Largeur d'une case du damier (4 cases noires et blanches sur toute la largeur de la case)
-            for r in range(4): # Dessine les 4 lignes du damier, en alternant noir et blanc
-                for c in range(2): # Dessine les 2 colonnes du damier, en alternant noir et blanc
-                    color = (245, 245, 245) if (r + c) % 2 == 0 else (20, 20, 20) # Couleur blanc cassé et noir pour le damier de la ligne d'arrivée
-                    x = s // 2 - square + c * square # Calcul de la position x de la case du damier (2 cases sur toute la largeur de la case)
-                    y = r * square # Calcul de la position y de la case du damier (4 cases sur toute la hauteur de la case)
-                    pygame.draw.rect(surface, color, (x, y, square, square)) # Dessine une case du damier à la position (x, y) avec la couleur choisie
-        elif self.type in ("depart_1", "depart_2"):  # ---- BLOCS DE DÉPART ----
-            # Dessine l'asphalte de base
+
+        elif self.type == "arrivee":
             self._draw_asphalt(surface, s, rng)
+            # Damier de 4 lignes sur 2 colonnes, centré horizontalement
+            square = s // 4
+            for r in range(4):
+                for c in range(2):
+                    if (r + c) % 2 == 0:
+                        color = (245, 245, 245)
+                    else:
+                        color = (20, 20, 20)
+                    x = s // 2 - square + c * square
+                    y = r * square
+                    pygame.draw.rect(surface, color, (x, y, square, square))
 
-            # Choisit le chiffre "1" ou "2" selon le type de bloc
+        elif self.type in ("depart_1", "depart_2"):
+            self._draw_asphalt(surface, s, rng)
+            # Numéro du joueur au centre de la case
             numero = "1" if self.type == "depart_1" else "2"
-
-            # Affiche le numéro en blanc au centre de la case
             font = pygame.font.SysFont("Arial", s // 2, bold=True)
             label = font.render(numero, True, (255, 255, 255))
             surface.blit(label, label.get_rect(center=(s // 2, s // 2)))
-        # ---- VIDE ---- : on ne dessine rien, la case reste transparente (on voit le fond de la fenêtre)
 
-        self.sprite = surface  # Enregistre l'image dans le cache pour les prochains appels
-        return self.sprite  # Renvoie l'image qu'on vient de créer
+        # Une case « vide » n'est pas dessinée : elle reste transparente
 
+        self.sprite = surface
+        return self.sprite

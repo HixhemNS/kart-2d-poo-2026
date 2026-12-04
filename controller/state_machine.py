@@ -1,34 +1,74 @@
+"""Automate du jeu : gère les changements d'écran selon les touches pressées."""
+
+from collections.abc import Callable
+
 import pygame
 
 from constants import (
+    MENU_CHOISIR_CIRCUIT,
+    MENU_CHOISIR_VOITURES,
+    MENU_JOUER,
+    MENU_QUITTER,
+    PAUSE_CONTINUER,
+    PAUSE_MENU_PRINCIPAL,
     GameState,
-    MENU_JOUER, MENU_CHOISIR_CIRCUIT, MENU_CHOISIR_VOITURES, MENU_QUITTER,
-    PAUSE_CONTINUER, PAUSE_MENU_PRINCIPAL,
 )
+from model.game_model import GameModel
 
 
 class StateMachine:
-    """Gère les écrans du jeu (menu, course, pause...) et les touches du clavier."""
+    """Machine à états qui gère les écrans du jeu et les touches ponctuelles.
 
-    def __init__(self, model, actions):
-        self.model = model      # Contient l'état actuel du jeu (model.state)
-        self.actions = actions  # Dictionnaire : nom de l'action -> fonction à appeler
+    Chaque écran (menu, choix du circuit, choix des voitures, course, pause,
+    fin de course) correspond à un état. Une touche peut déclencher une
+    action seule, ou un changement d'état suivi d'une action.
 
-    # ---------- Petites fonctions utiles ----------
+    Attributes:
+        model: Modèle du jeu, qui contient l'état courant (model.state).
+        actions: Dictionnaire qui associe le nom d'une action à la fonction
+            à appeler.
+    """
 
-    def faire(self, action):
-        """Lance une action sans changer d'écran."""
+    def __init__(
+        self, model: GameModel, actions: dict[str, Callable[[], None]]
+    ) -> None:
+        """Initialise l'automate.
+
+        Args:
+            model: Modèle du jeu à piloter.
+            actions: Dictionnaire nom d'action -> fonction à appeler.
+        """
+        self.model = model
+        self.actions = actions
+
+    # --- Outils de transition ---
+
+    def faire(self, action: str) -> None:
+        """Exécute une action sans changer d'état.
+
+        Args:
+            action: Nom de l'action dans le dictionnaire des actions.
+        """
         self.actions[action]()
 
-    def aller_a(self, nouvel_etat, action):
-        """Change d'écran, puis lance l'action."""
+    def aller_a(self, nouvel_etat: str, action: str) -> None:
+        """Change d'état, puis exécute l'action associée à la transition.
+
+        Args:
+            nouvel_etat: État vers lequel passer.
+            action: Nom de l'action à exécuter après le changement d'état.
+        """
         self.model.state = nouvel_etat
         self.actions[action]()
 
-    # ---------- Quand on appuie sur une touche ----------
+    # --- Aiguillage des touches ---
 
-    def handle_key(self, key):
-        """Appelle la bonne fonction selon l'écran actuel."""
+    def handle_key(self, key: int) -> None:
+        """Transmet une touche pressée à la méthode de l'état courant.
+
+        Args:
+            key: Code pygame de la touche pressée.
+        """
         etat = self.model.state
 
         if etat == GameState.MENU:
@@ -44,9 +84,17 @@ class StateMachine:
         elif etat == GameState.FIN_COURSE:
             self.touche_fin_course(key)
 
-    # ---------- Menu principal ----------
+    # --- Menu principal ---
 
-    def touche_menu(self, key):
+    def touche_menu(self, key: int) -> None:
+        """Gère les touches du menu principal.
+
+        Haut et Bas déplacent la sélection, Entrée valide l'option
+        surlignée et Échap quitte le jeu.
+
+        Args:
+            key: Code pygame de la touche pressée.
+        """
         if key == pygame.K_UP:
             self.faire("menu_up")
         elif key == pygame.K_DOWN:
@@ -64,9 +112,17 @@ class StateMachine:
             elif choix == MENU_QUITTER:
                 self.faire("quit")
 
-    # ---------- Choix du circuit ----------
+    # --- Choix du circuit ---
 
-    def touche_choix_circuit(self, key):
+    def touche_choix_circuit(self, key: int) -> None:
+        """Gère les touches de l'écran de choix du circuit.
+
+        Haut et Bas changent le circuit surligné, Entrée le valide et
+        Échap annule. Dans les deux cas, on revient au menu principal.
+
+        Args:
+            key: Code pygame de la touche pressée.
+        """
         if key == pygame.K_UP:
             self.faire("circuit_up")
         elif key == pygame.K_DOWN:
@@ -76,9 +132,17 @@ class StateMachine:
         elif key == pygame.K_ESCAPE:
             self.aller_a(GameState.MENU, "cancel_circuit")
 
-    # ---------- Choix des voitures ----------
+    # --- Choix des voitures ---
 
-    def touche_choix_voitures(self, key):
+    def touche_choix_voitures(self, key: int) -> None:
+        """Gère les touches de l'écran de choix des voitures.
+
+        Le joueur 1 change de voiture avec Q et D, le joueur 2 avec les
+        flèches Gauche et Droite. Entrée valide et Échap annule.
+
+        Args:
+            key: Code pygame de la touche pressée.
+        """
         if key == pygame.K_q:
             self.faire("car_prev_1")
         elif key == pygame.K_d:
@@ -92,17 +156,31 @@ class StateMachine:
         elif key == pygame.K_ESCAPE:
             self.aller_a(GameState.MENU, "cancel_cars")
 
-    # ---------- Pendant la course ----------
-    # La conduite (Z/S/Q/D, flèches...) n'est pas gérée ici, mais dans InputHandler.
+    # --- Course ---
 
-    def touche_course(self, key):
-        """Gère les touches ponctuelles pendant la course (mise en pause)."""
+    def touche_course(self, key: int) -> None:
+        """Gère les touches ponctuelles pendant la course.
+
+        Seule la mise en pause (Échap) est gérée ici. La conduite, qui
+        dépend des touches maintenues, est lue par InputHandler.
+
+        Args:
+            key: Code pygame de la touche pressée.
+        """
         if key == pygame.K_ESCAPE:
             self.aller_a(GameState.PAUSE, "open_pause")
 
-    # ---------- Menu pause ----------
+    # --- Menu pause ---
 
-    def touche_pause(self, key):
+    def touche_pause(self, key: int) -> None:
+        """Gère les touches du menu pause.
+
+        Haut et Bas déplacent la sélection, Entrée valide l'option
+        surlignée et Échap reprend la course.
+
+        Args:
+            key: Code pygame de la touche pressée.
+        """
         if key == pygame.K_UP:
             self.faire("pause_up")
         elif key == pygame.K_DOWN:
@@ -116,17 +194,31 @@ class StateMachine:
             elif choix == PAUSE_MENU_PRINCIPAL:
                 self.aller_a(GameState.MENU, "back_to_menu")
 
-    # ---------- Fin de course ----------
+    # --- Fin de course ---
 
-    def touche_fin_course(self, key):
+    def touche_fin_course(self, key: int) -> None:
+        """Gère les touches de l'écran de fin de course.
+
+        Entrée ramène au menu principal et R relance une course.
+
+        Args:
+            key: Code pygame de la touche pressée.
+        """
         if key == pygame.K_RETURN:
             self.aller_a(GameState.MENU, "back_to_menu")
         elif key == pygame.K_r:
             self.aller_a(GameState.RACING, "replay")
 
-    # ---------- Vérifié à chaque image (sans touche) ----------
+    # --- Transitions automatiques ---
 
-    def check_automatic(self):
-        """Si la course est finie, on passe à l'écran de fin."""
-        if self.model.state == GameState.RACING and self.model.is_race_finished():
+    def check_automatic(self) -> None:
+        """Vérifie les transitions qui ne dépendent d'aucune touche.
+
+        Appelée à chaque frame : si la course est terminée, passe à
+        l'écran de fin de course.
+        """
+        if (
+            self.model.state == GameState.RACING
+            and self.model.is_race_finished()
+        ):
             self.aller_a(GameState.FIN_COURSE, "end_race")
